@@ -13,23 +13,40 @@
 <script>
 const canvas=document.getElementById('c'),ctx=canvas.getContext('2d');let W,H,DPR;
 function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*DPR;canvas.height=H*DPR;canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0)}addEventListener('resize',resize);resize();
-const keys={},stick={x:0,y:0,active:false},game={running:false,score:0,shake:0,wave:1};let player,enemies=[],particles=[],bullets=[];
+const keys={},stick={x:0,y:0,active:false},game={running:false,score:0,shake:0,wave:1,combo:0,comboTime:0};let player,enemies=[],particles=[],bullets=[];
+let gamepadAttack=false,gamepadDash=false;
+function readGamepad(){const pads=navigator.getGamepads?navigator.getGamepads():[];const p=pads[0];if(!p)return;p;const dead=.14;stick.x=Math.abs(p.axes[0])>dead?p.axes[0]:0;stick.y=Math.abs(p.axes[1])>dead?p.axes[1]:0;if(p.buttons[0]?.pressed&&!gamepadAttack)attack();gamepadAttack=p.buttons[0]?.pressed||false;if((p.buttons[1]?.pressed||p.buttons[2]?.pressed)&&!gamepadDash)dash();gamepadDash=p.buttons[1]?.pressed||p.buttons[2]?.pressed||false}
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyK'||e.code==='Space')attack();if(e.code==='ShiftLeft'||e.code==='KeyJ')dash()});addEventListener('keyup',e=>keys[e.code]=false);
 const stickEl=document.getElementById('stick'),knob=document.getElementById('knob');function moveStick(e){const r=stickEl.getBoundingRect?.()||stickEl.getBoundingClientRect();const p=e.touches?e.touches[0]:e;let x=p.clientX-(r.left+r.width/2),y=p.clientY-(r.top+r.height/2);const m=Math.hypot(x,y),lim=r.width*.32;if(m>lim){x=x/m*lim;y=y/m*lim}stick.x=x/lim;stick.y=y/lim;knob.style.transform=`translate(${x}px,${y}px)`}stickEl.addEventListener('pointerdown',e=>{stick.active=true;stickEl.setPointerCapture(e.pointerId);moveStick(e)});stickEl.addEventListener('pointermove',e=>{if(stick.active)moveStick(e)});stickEl.addEventListener('pointerup',()=>{stick.active=false;stick.x=stick.y=0;knob.style.transform=''});
 function spawn(){return {x:W/2,y:H/2,r:24,dx:0,dy:0,hp:100,face:1,atk:0,dash:0,inv:0}};
 player=spawn();
 function reset(){game.running=true;game.score=0;game.wave=1;player=spawn();enemies=[];bullets=[];particles=[];for(let i=0;i<5;i++)enemy();document.getElementById('menu').classList.add('hidden');updateUI()}
 function enemy(){let a=Math.random()*Math.PI*2,d=Math.max(W,H)*.55;enemies.push({x:W/2+Math.cos(a)*d,y:H/2+Math.sin(a)*d,r:22,hp:3,dx:0,dy:0,face:1,atk:0,hue:Math.random()<.5?0:1})}
-function attack(){if(!game.running||player.atk>0)return;player.atk=.28;game.shake=3;for(let i=0;i<enemies.length;i++){let e=enemies[i],dx=e.x-player.x,dy=e.y-player.y,d=Math.hypot(dx,dy);if(d<70){let ang=Math.atan2(dy,dx);e.x+=Math.cos(ang)*28;e.y+=Math.sin(ang)*28;e.hp--;e.dx=Math.cos(ang)*8;e.dy=Math.sin(ang)*8;burst(e.x,e.y,'#ffc95c',7);if(e.hp<=0){enemies.splice(i--,1);game.score+=100;burst(e.x,e.y,'#ff7890',12);if(enemies.length===0)setTimeout(()=>{game.wave++;for(let n=0;n<4+game.wave;n++)enemy()},500)} }}}updateUI()}
+function attack(){
+if(!game.running||player.atk>0)return;
+player.atk=.28;game.shake=3;
+for(let i=0;i<enemies.length;i++){
+let e=enemies[i],dx=e.x-player.x,dy=e.y-player.y,d=Math.hypot(dx,dy);
+if(d<70){
+game.combo++;game.comboTime=1.5;game.score+=game.combo*5;
+let ang=Math.atan2(dy,dx);e.x+=Math.cos(ang)*28;e.y+=Math.sin(ang)*28;e.hp--;e.dx=Math.cos(ang)*8;e.dy=Math.sin(ang)*8;
+burst(e.x,e.y,'#ffc95c',7);
+if(e.hp<=0){enemies.splice(i--,1);game.score+=100;burst(e.x,e.y,'#ff7890',12);if(enemies.length===0)setTimeout(()=>{game.wave++;for(let n=0;n<4+game.wave;n++)enemy()},500)}
+}
+}
+updateUI()
+}
 function dash(){if(!game.running||player.dash>0)return;player.dash=.18;player.inv=.35;let x=stick.x+(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),y=stick.y+(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);if(!x&&!y)x=player.face;const l=Math.hypot(x,y)||1;player.dx=x/l*18;player.dy=y/l*18}
-document.getElementById('atk').addEventListener('pointerdown',e=>{e.preventPrevent;attack()});document.getElementById('dash').addEventListener('pointerdown',e=>{e.preventDefault();dash()});document.getElementById('play').onclick=reset;
+document.getElementById('atk').addEventListener('pointerdown',e=>{e.preventDefault();attack()});document.getElementById('dash').addEventListener('pointerdown',e=>{e.preventDefault();dash()});document.getElementById('play').onclick=reset;
 function burst(x,y,c,n){for(let i=0;i<n;i++){let a=Math.random()*6.28,s=2+Math.random()*5;particles.push({x,y,dx:Math.cos(a)*s,dy:Math.sin(a)*s,t:18,c})}}
 function updateUI(){document.getElementById('hp').style.width=Math.max(0,player.hp)+'%';document.getElementById('score').textContent=game.score}
 function roundedBox(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x-w/2,y-h/2,w,h,r)}
 function drawChar(o,enemyChar){ctx.save();ctx.translate(o.x,o.y);ctx.scale(o.face||1,1);if(o.inv>0&&Math.floor(o.inv*30)%2===0)ctx.globalAlpha=.45;ctx.fillStyle='rgba(33,47,73,.22)';ctx.beginPath();ctx.ellipse(0,25,26,8,0,0,7);ctx.fill();const c=enemyChar?(o.hue?'#6bcbbe':'#e895a8'):'#79b6c9';ctx.fillStyle=c;roundedBox(0,0,48,52,15);ctx.fill();ctx.fillStyle='rgba(255,255,255,.15)';roundedBox(-8,-12,30,12,6);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-9,-2,5,0,7);ctx.arc(10,-2,5,0,7);ctx.fill();ctx.fillStyle='#3b3b66';ctx.beginPath();ctx.arc(-7,-2,2,0,7);ctx.arc(12,-2,2,0,7);ctx.fill();ctx.fillStyle=enemyChar?'#cc6d82':'#5a91a5';ctx.fillRect(-23,8,8,23);ctx.fillRect(15,8,8,23);ctx.restore();if(o.atk>0){ctx.save();ctx.translate(o.x,o.y);ctx.strokeStyle='#fff0ac';ctx.lineWidth=7;ctx.beginPath();ctx.arc(0,0,52,-.9,.9);ctx.stroke();ctx.restore()}}
-function loop(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#f2dfc1';ctx.fillRect(0,0,W,H);ctx.fillStyle='#d9c6a5';for(let x=0;x<W;x+=64)for(let y=0;y<H;y+=64){ctx.fillRect(x+((y/64)%2)*32,y,4,4)}ctx.fillStyle='rgba(70,92,111,.10)';ctx.fillRect(0,0,W,30);ctx.fillRect(0,H-30,W,30);ctx.save();if(game.shake>0){ctx.translate((Math.random()-.5)*game.shake,(Math.random()-.5)*game.shake);game.shake*=.85;if(game.shake<.2)game.shake=0}
+function loop(){readGamepad();ctx.clearRect(0,0,W,H);ctx.fillStyle='#f2dfc1';ctx.fillRect(0,0,W,H);ctx.fillStyle='#d9c6a5';for(let x=0;x<W;x+=64)for(let y=0;y<H;y+=64){ctx.fillRect(x+((y/64)%2)*32,y,4,4)}ctx.fillStyle='rgba(70,92,111,.10)';ctx.fillRect(0,0,W,30);ctx.fillRect(0,H-30,W,30);ctx.save();if(game.shake>0){ctx.translate((Math.random()-.5)*game.shake,(Math.random()-.5)*game.shake);game.shake*=.85;if(game.shake<.2)game.shake=0}
 if(game.running){let gx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+stick.x,gy=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0)+stick.y,l=Math.hypot(gx,gy);if(l>1){gx/=l;gy/=l}if(player.dash<=0){player.dx=gx*4.2;player.dy=gy*4.2;if(gx)player.face=gx<0?-1:1}player.x+=player.dx;player.y+=player.dy;if(player.dash>0)player.dash-=1/60;if(player.inv>0)player.inv-=1/60;if(player.atk>0)player.atk-=1/60;if(player.dx||player.dy)player.dx*=.82,player.dy*=.82;player.x=Math.max(35,Math.min(W-35,player.x));player.y=Math.max(60,Math.min(H-35,player.y));
 for(let e of enemies){let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1,a=Math.atan2(dy,dx);e.face=Math.cos(a)>0?1:-1;e.dx+=Math.cos(a)*.09;e.dy+=Math.sin(a)*.09;const sp=Math.hypot(e.dx,e.dy);if(sp>2){e.dx=e.dx/sp*2;e.dy=e.dy/sp*2}e.x+=e.dx;e.y+=e.dy;e.dx*=.92;e.dy*=.92;if(d<42&&player.inv<=0){player.hp-=.8;game.shake=5;burst(player.x,player.y,'#79b6c9',3);if(player.hp<=0){game.running=false;document.querySelector('#menu h1').textContent='FIM DE JOGO';document.querySelector('#menu p').textContent='PONTOS: '+game.score;document.querySelector('#menu button').textContent='TENTAR';document.getElementById('menu').classList.remove('hidden')}updateUI()}}}
 for(let p of particles){p.x+=p.dx;p.y+=p.dy;p.dx*=.92;p.dy*=.92;p.t--;ctx.globalAlpha=Math.max(0,p.t/18);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,4,0,7);ctx.fill();ctx.globalAlpha=1}particles=particles.filter(p=>p.t>0);
-for(let e of enemies)drawChar(e,true);if(game.running||player.hp>0)drawChar(player,false);ctx.restore();requestAnimationFrame(loop)}loop();
+for(let e of enemies)drawChar(e,true);if(game.running||player.hp>0)drawChar(player,false);
+if(game.running){ctx.fillStyle='#6a4b8c';ctx.font='900 18px system-ui';ctx.textAlign='center';ctx.fillText('ONDA '+game.wave,W/2,58);if(game.comboTime>0){game.comboTime-=1/60;ctx.font='900 24px system-ui';ctx.fillStyle='#f4a2a7';ctx.fillText('COMBO x'+game.combo,W/2,88)}else game.combo=0}
+ctx.restore();requestAnimationFrame(loop)}loop();
 </script></body></html>

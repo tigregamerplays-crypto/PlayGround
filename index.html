@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caça-Palavras</title>
+<style>
+*{box-sizing:border-box} :root{--ink:#172234;--cream:#fbf7ee;--blue:#1d4ed8;--yellow:#ffd45a}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:radial-gradient(circle at 50% 0,#fff 0 15%,#f4eedf 55%,#ebe2ce 100%);min-height:100vh}
+.topbar{height:78px;border-bottom:1px solid #dacfb7;display:flex;align-items:center;padding:0 38px;gap:15px;background:rgba(255,255,255,.58);backdrop-filter:blur(8px)}
+.brand{font-family:Georgia,serif;font-weight:800;font-size:27px}.leaf{color:#315b45;font-size:27px}.topbar .spacer{flex:1}.tag{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#736a58}.new{border:0;border-radius:24px;background:#1d4ed8;color:white;padding:12px 20px;font-weight:800;cursor:pointer;box-shadow:0 5px 14px #1d4ed826}
+main{max-width:1050px;margin:28px auto 20px;padding:0 24px}.heading{text-align:center;margin-bottom:18px}.heading h1{font-family:Georgia,serif;font-size:42px;line-height:1;margin:0 0 8px}.heading p{margin:0;color:#746c5e;font-size:14px}
+.game{display:grid;grid-template-columns:1fr 260px;gap:28px;align-items:start}.board{background:#fff;border:1px solid #ded5c2;border-radius:18px;padding:22px;box-shadow:0 16px 40px #675d4520}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:5px;aspect-ratio:1}.cell{aspect-ratio:1;border-radius:7px;border:1px solid #e8e1d2;background:#fdfbf6;display:flex;align-items:center;justify-content:center;font-family:Georgia,serif;font-size:21px;font-weight:800;cursor:pointer;user-select:none;transition:.12s}.cell:hover{background:#f4f0e5}.cell.selected{background:#bcd8ff;border-color:#75a7ee}.cell.found{background:#ffe28a;border-color:#ebbd48;color:#5f4c12}.side{padding-top:4px}.side h2{font-family:Georgia,serif;font-size:19px;margin:5px 0 14px}.progress{height:7px;background:#ddd5c4;border-radius:8px;overflow:hidden;margin-bottom:16px}.progress i{display:block;height:100%;width:0;background:#315b45;transition:.3s}.words{display:grid;grid-template-columns:1fr 1fr;gap:8px}.word{background:#fff;border:1px solid #dfd6c3;border-radius:10px;padding:9px 8px;text-align:center;font-size:12px;font-weight:800;letter-spacing:1px}.word.done{text-decoration:line-through;color:#9b927d;background:#eee7d6}.status{height:22px;text-align:center;color:#315b45;font-weight:800;margin-top:14px;font-size:13px}.footer{text-align:center;color:#9a927f;font-size:11px;margin-top:12px}
+@media(max-width:800px){.topbar{padding:0 18px}.tag{display:none}.game{grid-template-columns:1fr}.side{order:-1}.words{grid-template-columns:repeat(4,1fr)}.heading h1{font-size:34px}.board{padding:12px}.grid{gap:3px}.cell{font-size:15px;border-radius:4px}main{margin-top:18px;padding:0 12px}.brand{font-size:22px}}
+</media>
+</style>
+</head>
+<body>
+<div class="topbar"><span class="leaf">♧</span><div class="brand">Caça-Palavras</div><div class="spacer"></div><div class="tag">Brasil • Português</div><button class="new" id="newBtn">Nova partida</button></div>
+<main><div class="heading"><h1>Encontre todas as palavras</h1><p>Selecione as letras em linha reta — horizontal, vertical ou diagonal.</p></div>
+<div class="game"><section class="board"><div class="grid" id="grid"></div></section>
+<aside class="side"><h2>Palavras encontradas</h2><div class="progress"><i id="progress"></i></div><div class="words" id="words"></div><div class="status" id="status"></div></aside></div>
+<div class="footer">Uma nova combinação a cada partida • Clique ou arraste sobre as letras</div></main>
+<script>
+const pool=['AMIGO','ALEGRIA','FAMILIA','CACHORRO','PRAIA','CASA','LIVRO','JARDIM','MUSICA','SONHO','BONECA','CHAVE','SOL','LUA','RIO','FLOR','CORAÇAO','FOGO','MACA','TIGRE','NAVIO','GATO','CEU','PEDRA','NUVEM','TRILHA','SERENO','CHUVA','PANELA','CANETA','TEMPO','VENTO','PASSEIO','CARRO','BICICLETA','CIDADE','CINEMA','DOCE','BOLSA','SAPATO','CAMELO','PANELA','LEAO','BONECA','RATO','OVO','MESA','CADEIRA','PORTA','JANELA','BOLA','CRIANÇA','ESCOLA','PROFESSOR','TAMANDUA','SEREIA','PAPEL','ARVORE','CAMINHO','CORAGEM','ESTRELA','TESOURO','CAVALO','COELHO','PARQUE','VIAGEM','RELOGIO','BARRIGA','CHOCOLATE','SORTE','CORRIDA','BAMBU','SABOR','MARGARIDA','CONCHA','OCEANO','ATLANTICO','PANTANO','POMAR','ABACAXI','MELANCIA','LANTERNA','COMETA','GELO','BRASIL','PIPOCA','ABACO','XILOFONE','QUADRO','QUEBRA','PALHACO','DINHEIRO','CADERNO','UNIFORME','CAVALO','PIRATA','DRAGAO','CORAÇAO'];
+const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZ';let grid=[],N=12,targets=[],found=new Set(),drag=false,startIndex=null;
+const elGrid=document.getElementById('grid'),elWords=document.getElementById('words'),status=document.getElementById('status'),progress=document.getElementById('progress');
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function newGame(){grid=Array(N*N).fill('');targets=shuffle([...new Set(pool.map(w=>w.normalize('NFD').replace(/[\u0300-\u036f]/g,'')))]).slice(0,10).filter(w=>w.length<=N).slice(0,10);found.clear();status.textContent='';
+ for(const word of targets){let placed=false;for(let attempt=0;attempt<150&&!placed;attempt++){let dr=[-1,0,1][Math.floor(Math.random()*3)],dc=[-1,0,1][Math.floor(Math.random()*3)];if(dr===0&&dc===0)continue;let r=Math.floor(Math.random()*N),c=Math.floor(Math.random()*N),er=r+dr*(word.length-1),ec=c+dc*(word.length-1);if(er<0||er>=N||ec<0||ec>=N)continue;let ok=true;for(let k=0;k<word.length;k++){let i=(r+dr*k)*N+c+dc*k;if(grid[i]&&grid[i]!=word[k])ok=false}if(!ok)continue;for(let k=0;k<word.length;k++)grid[(r+dr*k)*N+c+dc*k]=word[k];placed=true}}
+ for(let i=0;i<grid.length;i++)if(!grid[i])grid[i]=alphabet[Math.floor(Math.random()*alphabet.length)];render()}
+function render(){elGrid.innerHTML='';grid.forEach((ch,i)=>{let d=document.createElement('div');d.className='cell';d.textContent=ch;d.dataset.i=i;elGrid.appendChild(d)});elWords.innerHTML='';targets.forEach(w=>{let d=document.createElement('div');d.className='word'+(found.has(w)?' done':'');d.textContent=w;elWords.appendChild(d)});progress.style.width=(found.size/targets.length*100)+'%'}
+function idxPath(a,b){let ar=Math.floor(a/N),ac=a%N,br=Math.floor(b/N),bc=b%N,dr=br-ar,dc=bc-ac;if(dr&&dc&&Math.abs(dr)!=Math.abs(dc))return null;if(dr===0&&dc===0)return [a];let steps=Math.max(Math.abs(dr),Math.abs(dc)),sr=Math.sign(dr),sc=Math.sign(dc),p=[];for(let k=0;k<=steps;k++)p.push((ar+sr*k)*N+ac+sc*k);return p}
+function paint(a,b){document.queryAll?.();document.querySelectorAll('.cell').forEach(c=>{if(!c.classList.contains('found'))c.classList.remove('selected')});let p=idxPath(a,b);if(p)p.forEach(i=>elGrid.children[i].classList.add('selected'))}
+function finish(a,b){let p=idxPath(a,b);if(!p)return;let text=p.map(i=>grid[i]).join(''),rev=[...text].reverse().join('');let match=targets.find(w=>w===text||w===rev);if(match&&!found.has(match)){found.add(match);p.forEach(i=>elGrid.children[i].classList.add('found'));status.textContent='Encontrou: '+match}else status.textContent='';document.querySelectorAll('.cell').forEach(c=>c.classList.remove('selected'));renderFound()}
+function renderFound(){document.querySelectorAll('.word').forEach((d,i)=>d.classList.toggle('done',found.has(targets[i])));progress.style.width=(found.size/targets.length*100)+'%';if(found.size===targets.length){status.textContent='🎉 Você encontrou todas!'}}
+elGrid.addEventListener('pointerdown',e=>{let c=e.target.closest('.cell');if(!c)return;drag=true;startIndex=+c.dataset.i;elGrid.setPointerCapture?.(e.pointerId);paint(startIndex,startIndex)});
+elGrid.addEventListener('pointermove',e=>{if(!drag)return;let c=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell');if(c&&elGrid.contains(c))paint(startIndex,+c.dataset.i)});
+elGrid.addEventListener('pointerup',e=>{if(!drag)return;let c=document.elementFromPoint(e.clientX,e.clientY)?.closest('.cell');if(c&&elGrid.contains(c))finish(startIndex,+c.dataset.i);drag=false});
+document.getElementById('newBtn').onclick=newGame;newGame();
+</script>
+</body>
+</html>

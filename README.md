@@ -19,11 +19,11 @@
 
 ## Centro — Cidade Aberta
 
-Protótipo jogável de cidade urbana em um único arquivo (`index.html`), sem dependências externas. Abra o arquivo no navegador ou sirva a pasta com um servidor HTTP local.
+Protótipo jogável de cidade urbana em um único arquivo (`index.html`), usando Three.js via CDN. Abra o arquivo com acesso à internet ou sirva a pasta com um servidor HTTP local.
 
 - **WASD / setas:** andar ou dirigir; **Shift:** correr / freio de mão.
 - **E:** entrar no veículo mais próximo ou sair do carro.
 - **M:** ampliar o mapa.
-- No celular, use o direcional e os botões na tela.
+- No celular, use o analógico na parte inferior esquerda e os botões **ENTRAR / SAIR** e **correr / frear** à direita.
 
 Explore o Centro, circule entre trânsito e veículos estacionados, pegue carros, evite colisões e complete entregas para receber dinheiro.

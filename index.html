@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#101611" />
+  <title>OPERAÇÃO: LINHA SEGURA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=DM+Mono:wght@400;500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main id="game" aria-label="Simulador tático em primeira pessoa">
+    <canvas id="scene"></canvas>
+    <div class="grain"></div>
+    <header class="topbar hud">
+      <div class="brand"><div class="brand-mark"><span></span><span></span><span></span></div><div><b>UNIDADE TÁTICA</b><small>SIMULAÇÃO DE CAMPO <i>•</i> 07</small></div></div>
+      <div class="mission"><span class="live-dot"></span><div><small>OPERAÇÃO ATIVA</small><b>LINHA SEGURA</b></div></div>
+      <div class="top-right"><div class="clock"><small>TEMPO</small><b id="timer">00:00</b></div><div class="status-pill"><span></span> AO VIVO</div></div>
+    </header>
+    <section class="left-panel hud">
+      <div class="panel-kicker">OBJETIVO DA MISSÃO <span>01 / 03</span></div>
+      <div class="objective-title"><span class="objective-icon">⌖</span><div><b>ÁREA DE TREINO</b><small>ARMAZÉM 04 · SETOR INDUSTRIAL</small></div></div>
+      <div class="objective-rule"></div>
+      <div class="task-row"><span class="task-check" id="check-one">✓</span><span>Neutralize ameaças</span><b id="threat-count">0 / 3</b></div>
+      <div class="task-row"><span class="task-check" id="check-two">✓</span><span>Proteja os civis</span><b id="civil-count">3</b></div>
+      <div class="task-row"><span class="task-check" id="check-three">✓</span><span>Alcance a extração</span><b id="extract-state">PENDENTE</b></div>
+    </section>
+    <section class="right-panel hud">
+      <div class="panel-kicker">ESQUADRÃO <span>ALFA</span></div>
+      <div class="operator"><div class="operator-avatar">NV</div><div><b>NOVA</b><small>BREACHER · VOCÊ</small></div><span class="operator-health"><i></i><i></i><i></i><i></i></span></div>
+      <div class="operator muted"><div class="operator-avatar">02</div><div><b>GHOST</b><small>COBERTURA</small></div><span class="online">●</span></div>
+    </section>
+    <div class="compass hud"><span>N</span><div class="compass-track"><i></i><i></i><b>•</b><i></i><i></i></div><span id="heading">000°</span></div>
+    <div class="crosshair" id="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+    <div class="hit-marker" id="hit-marker">×</div>
+    <div class="interact-prompt" id="interact-prompt"></div>
+    <div class="bottom-hud hud">
+      <div class="controls-hint"><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span><small>MOVER</small><span class="hint-divider"></span><span class="key wide">SHIFT</span><small>CORRER</small><span class="hint-divider"></span><span class="key">R</span><small>RECARREGAR</small></div>
+      <div class="weapon-info"><div class="weapon-name"><small>EQUIPAMENTO PRINCIPAL</small><b>MK18 <span>MOD 1</span></b></div><div class="ammo"><strong id="ammo-now">30</strong><span>/</span><b id="ammo-reserve">120</b><small>MUNIÇÃO</small></div><div class="fire-mode"><span class="fire-dot"></span><b id="fire-mode">SEMI</b><small>SELETOR</small></div></div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="damage-flash" id="damage-flash"></div>
+    <div class="overlay" id="start-overlay">
+      <div class="briefing-card">
+        <div class="briefing-top"><div class="brand-mark large"><span></span><span></span><span></span></div><span class="briefing-label">TREINAMENTO OPERACIONAL <i>·</i> 07-A</span><span class="briefing-line"></span></div>
+        <p class="eyebrow">PROTOCOLO DE ENTRADA <span>///</span></p>
+        <h1>LINHA<br><em>SEGURA.</em></h1>
+        <p class="briefing-copy">Um armazém tomado. Três ameaças armadas.<br>Identifique seus alvos. <b>Civis não são alvos.</b></p>
+        <div class="briefing-meta"><div><small>LOCALIZAÇÃO</small><b>SETOR INDUSTRIAL · ZONA 04</b></div><div><small>REGRAS DE ENGAJAMENTO</small><b>POSITIVA IDENTIFICAÇÃO</b></div></div>
+        <button id="deploy-button">INICIAR OPERAÇÃO <span>→</span></button>
+        <div class="briefing-foot"><span>WASD <i>MOVIMENTO</i></span><span>MOUSE <i>MIRA</i></span><span>CLIQUE <i>DISPARAR</i></span><span>E <i>INTERAGIR</i></span></div>
+      </div>
+      <div class="overlay-side"><span class="side-index">FIELD NOTE <b>04 / 07</b></span><div class="side-lines"></div><span class="side-caption">PRECISÃO<br>ACIMA DE PRESSA.</span><span class="side-code">UT / FIELD SIM<br>BUILD 2.4.8</span></div>
+    </div>
+    <div class="result-overlay hidden" id="result-overlay"><div class="result-card"><div class="result-symbol" id="result-symbol">✓</div><p class="eyebrow">RELATÓRIO DE CAMPO</p><h2 id="result-title">ÁREA SEGURA</h2><p id="result-copy"></p><div class="result-stats"><div><small>PRECISÃO</small><b id="result-accuracy">—</b></div><div><small>AMEAÇAS</small><b id="result-threats">—</b></div><div><small>CIVIS</small><b id="result-civilians">—</b></div></div><button id="retry-button">REPETIR OPERAÇÃO <span>↻</span></button></div></div>
+    <div class="mobile-controls" id="mobile-controls"><div class="joystick" id="joystick"><div class="joy-knob"></div></div><button id="mobile-run">RUN</button><button id="mobile-reload">↻</button><button id="mobile-fire">FIRE</button></div>
+    <div class="sound-toggle hud" id="sound-toggle" title="Som ligado/desligado">♪</div>
+  </main>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

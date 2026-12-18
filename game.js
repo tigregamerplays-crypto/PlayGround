@@ -206,7 +206,7 @@ function shoot(){if(!started||ended||reloadTimer>0||fireCooldown>0||ammo<=0)retu
   const hit=raycaster.intersectObjects(targets,false)[0];
   if(hit){const person=hit.object.userData.person;if(person?.userData.type==='hostile'){
       hits++;person.userData.alive=false;person.userData.deathTime=0;person.userData.startY=person.position.y;person.userData.deathRotation=0;document.querySelector('#hit-marker').classList.remove('show');void document.querySelector('#hit-marker').offsetWidth;document.querySelector('#hit-marker').classList.add('show');showToast('AMEAÇA CONTIDA · IDENTIDADE CONFIRMADA');setTargetCount();
-    }else if(person?.userData.type==='civilian'){person.userData.alive=false;endGame(false,'Um civil foi atingido. Priorize a identificação positiva antes de disparar.');}
+    }else if(person?.userData.type==='civilian'){person.userData.alive=false;finish(false,'Um civil foi atingido. Priorize a identificação positiva antes de disparar.');}
   }
   const origin=new THREE.Vector3();camera.getWorldPosition(origin);const direction=new THREE.Vector3();camera.getWorldDirection(direction);
   if(hit){const trace=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),new THREE.MeshBasicMaterial({color:'#ffd47b'}));trace.position.copy(hit.point);scene.add(trace);effects.push({object:trace,time:.4});}
@@ -224,13 +224,18 @@ function interact(){if(!started||ended)return;const action=interactPrompt.datase
 function finish(success,message){ended=true;resultOverlay.classList.remove('hidden');document.querySelector('#result-symbol').textContent=success?'✓':'!';document.querySelector('#result-title').textContent=success?'ÁREA SEGURA':'MISSÃO COMPROMETIDA';document.querySelector('#result-copy').textContent=message;document.querySelector('#result-accuracy').textContent=shots?`${Math.round(hits/shots*100)}%`:'100%';document.querySelector('#result-threats').textContent=`${hostiles.filter(h=>!h.userData.alive).length} / 3`;document.querySelector('#result-civilians').textContent=`${civilians.filter(c=>c.userData.alive).length} / 3`;}
 
 let controllerMove={x:0,y:0,sprint:false}, controllerLook={x:0,y:0}, aiming=false, enemyShotTimer=5;
-let gamepadButtons=[];
+const gamepadButtonState = new Map();
 function buttonPressed(pad,index){return !!pad?.buttons[index]?.pressed||((pad?.buttons[index]?.value||0)>.55);}
-function buttonEdge(pad,index){const pressed=buttonPressed(pad,index),edge=pressed&&!gamepadButtons[index];gamepadButtons[index]=pressed;return edge;}
+function buttonEdge(pad,index){
+  const pressed=buttonPressed(pad,index);
+  const previous=gamepadButtonState.get(index)===true;
+  gamepadButtonState.set(index,pressed);
+  return pressed&&!previous;
+}
 function axisValue(value){const deadzone=.16;if(Math.abs(value)<deadzone)return 0;return Math.sign(value)*((Math.abs(value)-deadzone)/(1-deadzone));}
 function pollGamepad(dt){
   const pad=Array.from(navigator.getGamepads?.()||[]).find(gamepad=>gamepad&&gamepad.connected);
-  if(!pad){controllerMove={x:0,y:0,sprint:false};controllerLook={x:0,y:0};aiming=false;gamepadButtons=[];return;}
+  if(!pad){controllerMove={x:0,y:0,sprint:false};controllerLook={x:0,y:0};aiming=false;gamepadButtonState.clear();return;}
   const startEdge=buttonEdge(pad,9),acceptEdge=buttonEdge(pad,0),backEdge=buttonEdge(pad,1),reloadEdge=buttonEdge(pad,2);
   controllerMove={x:axisValue(pad.axes[0]||0),y:axisValue(pad.axes[1]||0),sprint:buttonPressed(pad,10)};
   controllerLook={x:axisValue(pad.axes[2]||0),y:axisValue(pad.axes[3]||0)};

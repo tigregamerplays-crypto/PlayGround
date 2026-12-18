@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <meta name="theme-color" content="#07141a" />
+  <title>Neon Coast — Open City</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="game"><canvas id="view"></canvas>
+    <div class="vignette"></div><div class="topline"><div class="brand"><i></i> NEON <b>COAST</b></div><div class="location"><span class="live-dot"></span><span id="district">PACIFIC HEIGHTS</span><small>· SAN PALOMA</small></div><div class="clock"><span id="weather">☀ CLEAR</span><b id="time">08:42</b></div></div>
+    <section class="mission-card"><div class="mission-icon">✦</div><div><small id="mission-kicker">TRABALHO DISPONÍVEL</small><strong id="mission-title">Uma cidade, três caminhos</strong><span id="mission-desc">Visite o marcador dourado para começar.</span></div><span class="mission-key">M</span></section>
+    <div id="toast" class="toast"></div>
+    <section class="left-hud"><div class="portrait"><div id="portrait-art">◆</div><div><small>PROTAGONISTA</small><b id="hero-name">MAYA REYES</b><span id="hero-role">CORREDORA · 01</span></div><div class="switch-hint">[ 1 ]</div></div><div class="health-row"><span>VITALIDADE</span><div class="health-track"><i id="health-fill"></i></div><b id="health-value">100</b></div><div class="money"><span>＄</span><b id="cash">2,450</b><small>USD</small></div></section>
+    <section class="weapon-hud"><div class="weapon-symbol" id="weapon-symbol">⌖</div><div><small id="weapon-type">PISTOLA SEMIAUTO</small><b><span id="ammo">12</span><i>/</i><span id="reserve">72</span></b></div><div class="reload" id="reload">R RECARREGAR</div></section>
+    <div class="crosshair" id="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+    <section class="minimap-wrap"><canvas id="minimap" width="220" height="220"></canvas><div class="map-compass">N</div><div class="map-label">SAN PALOMA <span>GPS</span></div><button id="map-expand" aria-label="Expandir mapa">↗</button></section>
+    <div class="speed-hud" id="speed-hud"><b id="speed">000</b><small>KM/H</small><i id="gear">D</i></div>
+    <div class="interaction" id="interaction"><span class="keycap">E</span><b id="interaction-label">ENTRAR NO VEÍCULO</b></div>
+    <div class="bottom-hints"><span><kbd>WASD</kbd> MOVER</span><span><kbd>SHIFT</kbd> CORRER</span><span><kbd>SPACE</kbd> PULAR</span><span><kbd>F</kbd> INTERAGIR</span><span><kbd>Q</kbd> PERSONAGEM</span></div>
+    <div class="mobile-controls" id="mobile-controls"><div class="stick-zone move-zone"><div class="stick-base"><div class="stick-knob" id="move-knob"></div></div><label>MOVER</label></div><div class="mobile-actions"><button data-action="swap">⇄<small>TROCAR</small></button><button data-action="jump">↑<small>PULAR</small></button><button data-action="interact">↗<small>ENTRAR</small></button><button data-action="aim" class="aim-btn">◎<small>MIRAR</small></button><button data-action="fire" class="fire-btn">●<small>DISPARAR</small></button><button data-action="sprint">»<small>CORRER</small></button></div><div class="stick-zone look-zone"><div class="stick-base"><div class="stick-knob" id="look-knob"></div></div><label>CÂMERA</label></div></div>
+    <div class="overlay" id="pause-overlay"><div class="panel pause-panel"><div class="eyebrow">SAN PALOMA · EST. 1987</div><h1>NEON<br><em>COAST</em></h1><p>As ruas são suas. A cidade, nem tanto.</p><button id="resume" class="primary">CONTINUAR <span>↗</span></button><div class="menu-row"><button id="save-game">SALVAR JOGO</button><button id="audio-toggle">ÁUDIO: LIGADO</button><button id="quality-toggle">GRÁFICOS: ALTO</button></div><small class="pause-foot">WASD mover · Mouse olhar · E entrar · F sair · R recarregar<br>Toque ou pressione qualquer botão para continuar</small></div></div>
+    <div class="overlay hidden" id="map-overlay"><div class="panel map-panel"><button class="close-btn" id="close-map">×</button><div class="eyebrow">NAVEGAÇÃO URBANA</div><h2>MAPA DA <em>CIDADE</em></h2><p>Toque em qualquer rua no mapa para definir seu destino.</p><canvas id="bigmap" width="560" height="560"></canvas><div class="map-legend"><span>◆ VOCÊ</span><span>━ ROTA</span><span>✦ MISSÃO</span><span>● GARAGEM</span></div><button class="primary" id="clear-route">LIMPAR ROTA <span>⌫</span></button></div></div>
+    <div class="toast-hint" id="toast-hint"><span>↗</span> Clique para capturar a câmera <kbd>ESC</kbd> pausar</div>
+  </main>
+  <script type="module" src="src/main.js"></script>
+</body></html>

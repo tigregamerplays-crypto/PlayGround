@@ -16,3 +16,14 @@
 - 👤 [Explore the creator's projects](https://go.ondev.store/tigregamerplays-crypto).
 - 🌍 [Create with OMGithub](https://go.ondev.store/).
 <!-- omgithub:readme:end -->
+
+## Centro — Cidade Aberta
+
+Protótipo jogável de cidade urbana em um único arquivo (`index.html`), sem dependências externas. Abra o arquivo no navegador ou sirva a pasta com um servidor HTTP local.
+
+- **WASD / setas:** andar ou dirigir; **Shift:** correr / freio de mão.
+- **E:** entrar no veículo mais próximo ou sair do carro.
+- **M:** ampliar o mapa.
+- No celular, use o direcional e os botões na tela.
+
+Explore o Centro, circule entre trânsito e veículos estacionados, pegue carros, evite colisões e complete entregas para receber dinheiro.

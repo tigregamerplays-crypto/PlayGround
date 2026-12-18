@@ -108,6 +108,51 @@ box(weapon,-.88,.21,0,.035,.12,.18,M.steel);box(weapon,-.88,.275,0,.04,.025,.13,
 // Trigger guard and small selector/sling hardware.
 const guard=new THREE.Mesh(new THREE.TorusGeometry(.105,.014,7,18,Math.PI),M.steel);guard.position.set(.03,-.14,.075);guard.rotation.z=Math.PI;weapon.add(guard);
 cylinder(weapon,.22,-.01,.12,.035,.045,M.yellow,'z',12);box(weapon,.28,-.04,.115,.09,.025,.025,M.steel);
+
+// Rounded, articulated tactical gloves wrapping the foregrip and pistol grip.
+const glove=mat('#30372f',.92), glovePad=mat('#485044',.9), sleeve=mat('#252c27',.96), gloveSeam=mat('#707866',.9);
+const fingerJoints=[];
+function roundedLimb(parent,a,b,r,material){
+  const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b),delta=end.clone().sub(start),length=delta.length();
+  const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(r,Math.max(.001,length-r*2),5,10),material);
+  mesh.position.copy(start).add(end).multiplyScalar(.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());mesh.castShadow=true;parent.add(mesh);return mesh;
+}
+function gloveFinger(hand,x,y,length,index){
+  const finger=new THREE.Group();finger.position.set(x,y,.045);hand.add(finger);
+  const bend=length*.62,tip=length*.38,r=.025-(index===0?.003:0);
+  roundedLimb(finger,[0,0,0],[0,-.009,bend],r,glove);
+  const knuckle=sphere(finger,0,-.006,bend,r*1.02,r*1.02,r*1.02,glovePad);
+  const distal=new THREE.Group();distal.position.set(0,-.006,bend);finger.add(distal);
+  roundedLimb(distal,[0,0,0],[0,-.012,tip],r*.78,glove);
+  sphere(distal,0,-.012,tip,r*.76,r*.76,r*.76,glove);
+  fingerJoints.push({finger,distal,knuckle,index,phase:index*.8,base:.10+index*.018});
+}
+function makeGlovedHand(position,kind){
+  const hand=new THREE.Group();hand.position.set(...position);weapon.add(hand);
+  const support=kind==='support',palmScale=support?[.18,.108,.105]:[.16,.125,.095];
+  sphere(hand,0,0,0,...palmScale,glove);
+  sphere(hand,-.005,0,-palmScale[2]*.73,palmScale[0]*.63,palmScale[1]*.65,.018,glovePad);
+  // Sleeve, cuff and soft wrist transitions keep the hands connected to the arms.
+  roundedLimb(hand,[0,-.015,-.075],[support?.035:-.055,-.20,-.34],.075,sleeve);
+  sphere(hand,0,-.035,-.09,.105,.075,.065,glovePad);
+  for(let i=0;i<4;i++){
+    const y=.068-i*.043,x=.052-i*.027;
+    gloveFinger(hand,x,y,(support?.19:.17)+(i===0?.015:0),i);
+    sphere(hand,x,y,.09,.034,.025,.019,glovePad);
+  }
+  // Opposing thumb has two real joints rather than a single mitten-like shape.
+  const thumb=new THREE.Group();thumb.position.set(.105,.055,.025);hand.add(thumb);
+  roundedLimb(thumb,[0,0,0],[-.045,-.045,.095],.032,glove);
+  sphere(thumb,-.045,-.045,.095,.032,.032,.032,glovePad);
+  const thumbTip=new THREE.Group();thumbTip.position.set(-.045,-.045,.095);thumb.add(thumbTip);
+  roundedLimb(thumbTip,[0,0,0],[-.035,-.065,.075],.025,glove);
+  fingerJoints.push({finger:thumb,distal:thumbTip,phase:2.4,base:.16,index:4});
+  // Curved seams and padded knuckles add shape without hard, boxy edges.
+  for(let i=0;i<3;i++)roundedLimb(hand,[-.10+i*.07,-.078,-.015],[-.085+i*.07,-.09,.025],.008,gloveSeam);
+  return hand;
+}
+const supportHand=makeGlovedHand([-.59,-.025,-.19],'support');
+const firingHand=makeGlovedHand([.13,-.245,.18],'firing');
 for(const x of [-.7,.45]){const loop=new THREE.Mesh(new THREE.TorusGeometry(.07,.012,6,14),M.steel);loop.position.set(x,-.1,.07);weapon.add(loop);}
 // Warm muzzle bloom is hidden unless the trigger is pulled.
 const muzzleFlash=new THREE.Group();muzzleFlash.position.set(-1.39,.015,0);weapon.add(muzzleFlash);const flashMat=new THREE.MeshBasicMaterial({color:'#ffd47b',transparent:true,opacity:.9});const flashMesh=new THREE.Mesh(new THREE.ConeGeometry(.12,.37,8),flashMat);flashMesh.rotation.z=Math.PI/2;flashMesh.position.x=-.13;muzzleFlash.add(flashMesh);muzzleFlash.visible=false;
@@ -199,6 +244,24 @@ function update(dt){
   elapsed+=dt;fireCooldown=Math.max(0,fireCooldown-dt);if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)toast.classList.remove('show');}
   if(reloadTimer>0){reloadTimer-=dt;if(reloadTimer<=0){const load=Math.min(30-ammo,reserve);ammo+=load;reserve-=load;document.querySelector('#ammo-now').textContent=ammo;document.querySelector('#ammo-reserve').textContent=reserve;}}
   recoil=Math.max(0,recoil-dt*.24);spread=Math.max(0,spread-dt*.025);weapon.position.y=-.3-recoil;weapon.position.x=.34+recoil*.2;weapon.rotation.set(recoil*.45,-Math.PI/2,0);
+
+  // Animate each glove joint independently. Fingers stay wrapped around the grips,
+  // with subtle idle motion, stronger trigger flex, recoil squeeze and reload motion.
+  const firing=buttonPressed(Array.from(navigator.getGamepads?.()||[]).find(g=>g&&g.connected),7);
+  const moving=Math.hypot(controllerMove.x,controllerMove.y)>0.12;
+  for(const joint of fingerJoints){
+    const triggerIndex=joint.index===4?.72:0;
+    const triggerFlex=firing?joint.base+triggerIndex:.012;
+    const idle=Math.sin(elapsed*1.7+joint.phase)*.012;
+    const walking=moving?Math.sin(elapsed*(controllerMove.sprint?12:8)+joint.phase)*.018:0;
+    const recoilSqueeze=recoil>0?recoil*1.7:0;
+    const reloadFlex=reloadTimer>0?.16*Math.sin((1.45-reloadTimer)/1.45*Math.PI):0;
+    const bend=Math.max(.008,triggerFlex+idle+walking+recoilSqueeze+reloadFlex);
+    joint.finger.rotation.x=THREE.MathUtils.damp(joint.finger.rotation.x,bend,10,dt);
+    joint.distal.rotation.x=THREE.MathUtils.damp(joint.distal.rotation.x,bend*.68,12,dt);
+  }
+  supportHand.rotation.z=THREE.MathUtils.damp(supportHand.rotation.z,reloadTimer>0?-.16:0,8,dt);
+  firingHand.rotation.x=THREE.MathUtils.damp(firingHand.rotation.x,recoil*.9,14,dt);
   if(muzzleTimer>0){muzzleTimer-=dt;if(muzzleTimer<=0){muzzleFlash.visible=false;weaponLight.intensity=0;}}
   camera.fov=THREE.MathUtils.damp(camera.fov,aiming?58:76,7,dt);camera.updateProjectionMatrix();document.querySelector('#crosshair').classList.toggle('aiming',aiming);
   const forward=-controllerMove.y;

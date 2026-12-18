@@ -132,8 +132,15 @@ function makeGlovedHand(position,kind){
   const support=kind==='support',palmScale=support?[.18,.108,.105]:[.16,.125,.095];
   sphere(hand,0,0,0,...palmScale,glove);
   sphere(hand,-.005,0,-palmScale[2]*.73,palmScale[0]*.63,palmScale[1]*.65,.018,glovePad);
-  // Sleeve, cuff and soft wrist transitions keep the hands connected to the arms.
-  roundedLimb(hand,[0,-.015,-.075],[support?.035:-.055,-.20,-.34],.075,sleeve);
+  // Full forearms and soft cuffs connect the hands to the two visible arms.
+  // Local coordinates are intentionally organic: no rectangular arm boxes or mittens.
+  if(support){
+    roundedLimb(hand,[.015,-.04,-.06],[.18,-.28,-.58],.082,sleeve);
+    roundedLimb(hand,[.18,-.28,-.58],[.52,-.48,-.82],.072,glovePad);
+  }else{
+    roundedLimb(hand,[.015,-.055,-.05],[-.12,-.25,-.42],.082,sleeve);
+    roundedLimb(hand,[-.12,-.25,-.42],[-.42,-.47,-.64],.072,glovePad);
+  }
   sphere(hand,0,-.035,-.09,.105,.075,.065,glovePad);
   for(let i=0;i<4;i++){
     const y=.068-i*.043,x=.052-i*.027;
@@ -151,8 +158,8 @@ function makeGlovedHand(position,kind){
   for(let i=0;i<3;i++)roundedLimb(hand,[-.10+i*.07,-.078,-.015],[-.085+i*.07,-.09,.025],.008,gloveSeam);
   return hand;
 }
-const supportHand=makeGlovedHand([-.59,-.025,-.19],'support');
-const firingHand=makeGlovedHand([.13,-.245,.18],'firing');
+const supportHand=makeGlovedHand([-.50,-.025,-.16],'support');
+const firingHand=makeGlovedHand([.10,-.245,.14],'firing');
 for(const x of [-.7,.45]){const loop=new THREE.Mesh(new THREE.TorusGeometry(.07,.012,6,14),M.steel);loop.position.set(x,-.1,.07);weapon.add(loop);}
 // Warm muzzle bloom is hidden unless the trigger is pulled.
 const muzzleFlash=new THREE.Group();muzzleFlash.position.set(-1.39,.015,0);weapon.add(muzzleFlash);const flashMat=new THREE.MeshBasicMaterial({color:'#ffd47b',transparent:true,opacity:.9});const flashMesh=new THREE.Mesh(new THREE.ConeGeometry(.12,.37,8),flashMat);flashMesh.rotation.z=Math.PI/2;flashMesh.position.x=-.13;muzzleFlash.add(flashMesh);muzzleFlash.visible=false;
@@ -260,8 +267,10 @@ function update(dt){
     joint.finger.rotation.x=THREE.MathUtils.damp(joint.finger.rotation.x,bend,10,dt);
     joint.distal.rotation.x=THREE.MathUtils.damp(joint.distal.rotation.x,bend*.68,12,dt);
   }
-  supportHand.rotation.z=THREE.MathUtils.damp(supportHand.rotation.z,reloadTimer>0?-.16:0,8,dt);
-  firingHand.rotation.x=THREE.MathUtils.damp(firingHand.rotation.x,recoil*.9,14,dt);
+  supportHand.rotation.z=THREE.MathUtils.damp(supportHand.rotation.z,reloadTimer>0?-.16:walking?.03:0,8,dt);
+  supportHand.rotation.x=THREE.MathUtils.damp(supportHand.rotation.x,moving?Math.sin(elapsed*8)*.028:0,8,dt);
+  firingHand.rotation.x=THREE.MathUtils.damp(firingHand.rotation.x,recoil*.9+(moving?Math.sin(elapsed*9)*.018:0),14,dt);
+  firingHand.rotation.z=THREE.MathUtils.damp(firingHand.rotation.z,reloadTimer>0?.22:aiming?-.025:0,8,dt);
   if(muzzleTimer>0){muzzleTimer-=dt;if(muzzleTimer<=0){muzzleFlash.visible=false;weaponLight.intensity=0;}}
   camera.fov=THREE.MathUtils.damp(camera.fov,aiming?58:76,7,dt);camera.updateProjectionMatrix();document.querySelector('#crosshair').classList.toggle('aiming',aiming);
   const forward=-controllerMove.y;

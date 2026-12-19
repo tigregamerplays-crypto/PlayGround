@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <meta name="theme-color" content="#101513" />
+  <title>SWAT Resgate Tático</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="app">
+    <canvas id="game"></canvas>
+    <div id="grain"></div>
+    <section id="menu" class="screen">
+      <header class="topbar"><div class="brand-mark"><span class="cross">✚</span><div><b>UNIDADE TÁTICA</b><small>RESPOSTA • RESGATE • PROTEÇÃO</small></div></div><div class="status-pill"><i></i> OPERAÇÃO DISPONÍVEL</div></header>
+      <div class="hero-copy"><div class="eyebrow"><span></span> FORÇA DE RESPOSTA ESPECIAL</div><h1>SWAT<br><em>RESGATE</em><br>TÁTICO<span class="title-dot">.</span></h1><p>Entre. Proteja. Traga todos de volta.</p><div class="hero-actions"><button class="primary" id="playBtn">INICIAR OPERAÇÃO <span>↗</span></button><button class="ghost" id="loadoutBtn">▣ &nbsp; ARMAMENTO</button></div><div class="briefing-line"><span>01</span><i></i><span>OPERAÇÃO • RESGATE URBANO</span></div></div>
+      <div class="hero-agent"><div class="agent-glow"></div><div class="agent-silhouette"><div class="agent-head"></div><div class="agent-helmet"></div><div class="agent-body"></div><div class="agent-vest"></div><div class="agent-rifle"></div></div><div class="vertical-label">UNIDADE DE RESPOSTA TÁTICA <b>• 07</b></div></div>
+      <nav class="menu-nav"><button data-panel="maps" id="navPlay">MISSÕES <span>↗</span></button><button data-panel="loadout">ARMAMENTO</button><button data-panel="settings">CONFIGURAÇÕES</button><button data-panel="audio">ÁUDIO</button><button data-panel="about">SOBRE</button></nav>
+      <div class="bottom-meta"><span>SIMULADOR TÁTICO DE RESGATE</span><span>BRASIL • UNIDADE 07</span><span>BUILD 1.0.4</span></div>
+    </section>
+    <section id="panel" class="overlay hidden"><div class="panel-card"><button class="close" id="closePanel">×</button><div id="panelContent"></div></div></section>
+    <section id="hud" class="hidden">
+      <div class="hud-top"><div class="mission-chip"><i></i><span>OPERAÇÃO ATIVA</span></div><div class="objective"><small>OBJETIVO PRINCIPAL</small><b id="objectiveText">LOCALIZE E RESGATE O REFÉM</b></div><button id="exitGame">✕ <span>SAIR</span></button></div>
+      <div class="compass" id="compass">N <span>·</span> NE <span>·</span> E <span>·</span> SE</div><div class="crosshair"><i></i><i></i><i></i><i></i><b></b></div>
+      <div class="hud-bottom"><div class="health-card"><div class="health-icon">✚</div><div><small>AGENTE • ALPHA 07</small><div class="health-track"><i id="healthBar"></i></div></div><b id="healthValue">100</b></div><div class="ammo-card"><div class="ammo-label"><span id="weaponLabel">P226</span><small>SEMI-AUTOMÁTICO</small></div><div><b id="ammoValue">15</b><span> / </span><i id="reserveValue">60</i></div></div></div>
+      <div id="toast" class="toast"></div><div id="damageFlash"></div>
+      <div class="mobile-controls" id="mobileControls"><div id="joystick" class="joystick"><div class="joy-knob"></div></div><div class="look-zone"></div><div class="action-buttons"><button id="fireTouch" class="fire-touch">●</button><div class="action-row"><button data-action="aim">MIRA</button><button data-action="reload">R</button><button data-action="crouch">AGACHAR</button></div><div class="action-row"><button data-action="sprint">CORRER</button><button data-action="switch">ARMA ↻</button><button data-action="interact">USAR</button></div></div></div>
+      <div class="desktop-help">WASD mover <span>•</span> MOUSE mirar <span>•</span> CLIQUE disparar <span>•</span> R recarregar <span>•</span> 1–4 trocar arma <span>•</span> E interagir <span>•</span> SHIFT correr <span>•</span> C agachar</div>
+    </section>
+    <section id="result" class="screen result-screen hidden"><div class="result-box"><span class="eyebrow">RELATÓRIO DE MISSÃO</span><h2 id="resultTitle">MISSÃO CONCLUÍDA</h2><p id="resultText">Todos os civis foram resgatados.</p><div class="result-stats"><div><small>AMEAÇAS CONTIDAS</small><b id="resultKills">0</b></div><div><small>INTEGRIDADE</small><b id="resultHealth">100%</b></div><div><small>OPERAÇÃO</small><b id="resultMap">CENTRO</b></div></div><button class="primary" id="returnMenu">VOLTAR AO MENU <span>↗</span></button></div></section>
+  </main>
+  <script type="module" src="game.js"></script>
+</body>
+</html>

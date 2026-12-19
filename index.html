@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SWAT — Breach Point</title>
+  <style>
+    :root { --amber:#e6b84a; --cyan:#76dcf1; --dark:#090d10; }
+    * { box-sizing:border-box; }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden; background:#050707; font-family:Arial,Helvetica,sans-serif; color:#fff; }
+    canvas { display:block; }
+    #hud { position:fixed; inset:0; pointer-events:none; z-index:5; }
+    #topbar { position:absolute; left:0; right:0; top:0; height:82px; display:flex; align-items:flex-start; justify-content:space-between; padding:18px 24px; background:linear-gradient(180deg,rgba(5,9,10,.88),transparent); }
+    #brand { display:flex; gap:12px; align-items:center; }
+    .badge { width:38px;height:38px;border:2px solid #cbd4c9;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:10px;color:#e7eee7;box-shadow:0 0 0 3px rgba(0,0,0,.35); }
+    .eyebrow { color:#93a09d;font-size:9px;letter-spacing:3px;text-transform:uppercase; }
+    #brand strong { display:block;font-size:14px;letter-spacing:3px;margin-top:4px; }
+    #objectives { min-width:250px;border-left:2px solid rgba(230,184,74,.75);padding-left:14px;text-align:left; }
+    #objectives h3 { margin:0 0 7px;color:#e0b64f;font-size:10px;letter-spacing:2px;text-transform:uppercase; }
+    .objective { color:#aeb9b6;font-size:11px;margin:3px 0; }
+    .objective.done { color:#74caa2;text-decoration:line-through; }
+    #crosshair { position:absolute; left:50%; top:50%; width:26px;height:26px; transform:translate(-50%,-50%); transition:.08s; }
+    #crosshair:before,#crosshair:after { content:"";position:absolute;background:rgba(210,235,230,.9);box-shadow:0 0 3px #000; }
+    #crosshair:before { width:26px;height:2px;left:0;top:12px;clip-path:polygon(0 0,35% 0,35% 100%,0 100%,100% 0,65% 0,65% 100%,100% 100%); }
+    #crosshair:after { height:26px;width:2px;top:0;left:12px;clip-path:polygon(0 0,100% 35%,100% 65%,0 100%,0 0); }
+    #bottom { position:absolute;left:24px;right:24px;bottom:20px;display:flex;justify-content:space-between;align-items:flex-end; }
+    #health { width:230px; }
+    #healthrow { display:flex;align-items:center;gap:10px;font-size:11px;color:#aeb9b6;letter-spacing:1px; }
+    #healthbar { height:7px;margin-top:7px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.12); }
+    #healthfill { height:100%;width:100%;background:#76dcf1;transition:.2s; }
+    #ammo { text-align:right;min-width:180px; }
+    #ammo-main { display:flex;justify-content:flex-end;align-items:flex-end;gap:8px; }
+    #ammo-count { font-size:42px;font-weight:300;line-height:.9; }
+    #ammo-reserve { color:#aab5b1;font-size:14px;padding-bottom:3px; }
+    #weapon-name { margin-top:8px;color:#e1b84f;font-size:10px;letter-spacing:3px; }
+    #controls { position:absolute;bottom:78px;left:24px;font-size:9px;letter-spacing:1px;color:rgba(220,230,226,.55);line-height:1.8; }
+    #interact { position:absolute;left:50%;top:62%;transform:translate(-50%,0);display:none;padding:8px 12px;background:rgba(7,10,10,.78);border:1px solid rgba(230,184,74,.5);font-size:10px;letter-spacing:2px;color:#e6b84a; }
+    #status { position:absolute;left:50%;top:29%;transform:translate(-50%,0);text-align:center;text-shadow:0 2px 10px #000; }
+    #status h1 { margin:0;font-size:36px;letter-spacing:10px;font-weight:700; }
+    #status p { margin:8px 0;color:#d4ddd9;font-size:11px;letter-spacing:3px; }
+    #start { position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 55%,rgba(39,55,54,.5),rgba(5,8,8,.94) 68%); }
+    .panel { width:min(520px,calc(100% - 40px));border:1px solid rgba(210,220,215,.16);padding:38px 42px;background:rgba(8,12,12,.88);box-shadow:0 20px 80px rgba(0,0,0,.7);text-align:center; }
+    .panel .swat { color:#e1b84f;letter-spacing:8px;font-size:10px;margin-bottom:12px; }
+    .panel h1 { margin:0;font-size:44px;letter-spacing:6px; }
+    .panel p { color:#9daaa6;font-size:12px;line-height:1.7;margin:18px 0 24px; }
+    #play { pointer-events:auto;border:1px solid #d7b34f;background:#d2ad48;color:#17190f;padding:13px 30px;font-weight:800;letter-spacing:3px;font-size:11px;cursor:pointer; }
+    #damage { position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;background:radial-gradient(circle,transparent 45%,rgba(150,20,15,.7));transition:opacity .12s; }
+    #mobile { display:none; }
+    @media (max-width:760px) {
+      #topbar { padding:12px; } #objectives { min-width:170px } #controls {display:none;} #bottom{left:12px;right:12px;bottom:12px;} #health{width:160px;} #ammo-count{font-size:34px;} #status h1{font-size:26px;letter-spacing:5px;} .panel h1{font-size:34px;} 
+      #mobile { display:block; position:fixed; inset:0; z-index:8; pointer-events:none; }
+      .touch { position:absolute;pointer-events:auto;border:1px solid rgba(255,255,255,.18);border-radius:50%;background:rgba(15,20,20,.35);color:white;display:grid;place-items:center;user-select:none; }
+      #stick { left:18px;bottom:95px;width:110px;height:110px; } #stickdot{width:48px;height:48px;border-radius:50%;background:rgba(200,220,215,.25);position:absolute; }
+      #fire { right:18px;bottom:32px;width:78px;height:78px;border-color:rgba(230,184,74,.55);font-size:10px;letter-spacing:1px; }
+      #reload { right:108px;bottom:105px;width:58px;height:58px;font-size:8px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="damage"></div>
+  <div id="hud">
+    <div id="topbar">
+      <div id="brand"><div class="badge">S<br>W<br>A<br>T</div><div><div class="eyebrow">Tactical command</div><strong>Breach Point</strong></div></div>
+      <div id="objectives"><h3>Mission objectives</h3><div class="objective" id="objEnemies">◻ Neutralizar ameaças <span id="enemyCount">0/5</span></div><div class="objective" id="objCivil">◻ Resgatar civis <span id="civilCount">0/2</span></div></div>
+    </div>
+    <div id="crosshair"></div>
+    <div id="status"><h1 id="statusTitle">SECTOR 4</h1><p id="statusSub">CLEAR THE BUILDING</p></div>
+    <div id="controls">WASD — MOVER &nbsp; MOUSE — OLHAR<br>SHIFT — CORRER &nbsp; R — RECARREGAR &nbsp; E — RESGATAR</div>
+    <div id="interact">[ E ] RESGATAR CIVIL</div>
+    <div id="bottom">
+      <div id="health"><div id="healthrow"><span>VITAL</span><span id="healthText">100</span></div><div id="healthbar"><div id="healthfill"></div></div></div>
+      <div id="ammo"><div id="ammo-main"><span id="ammo-count">15</span><span id="ammo-reserve">/ 45</span></div><div id="weapon-name">GLOCK 19 // 9MM</div></div>
+    </div>
+  </div>
+  <div id="start"><div class="panel"><div class="swat">SPECIAL WEAPONS & TACTICS</div><h1>BREACH POINT</h1><p>Entrada tática autorizada.<br>Neutralize a ameaça e resgate os civis no setor 4.</p><button id="play">INICIAR OPERAÇÃO</button></div></div>
+  <div id="mobile"><div id="stick" class="touch"><div id="stickdot"></div></div><div id="fire" class="touch">FIRE</div><div id="reload" class="touch">R</div></div>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+
+    const scene=new THREE.Scene(); scene.background=new THREE.Color(0x090d0d); scene.fog=new THREE.Fog(0x090d0d,18,48);
+    const camera=new THREE.PerspectiveCamera(74,innerWidth/innerHeight,.05,100);
+    const renderer=new THREE.WebGLRenderer({antialias:true}); renderer.setSize(innerWidth,innerHeight); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; document.body.prepend(renderer.domElement);
+    scene.add(new THREE.HemisphereLight(0xa9c3c0,0x18201e,1.15));
+    const sun=new THREE.DirectionalLight(0xffe7c2,1.4);sun.position.set(-8,18,10);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+
+    const matWall=new THREE.MeshStandardMaterial({color:0x66706b,roughness:.78});
+    const matDark=new THREE.MeshStandardMaterial({color:0x242d2c,roughness:.8});
+    const matFloor=new THREE.MeshStandardMaterial({color:0x3d4643,roughness:.9});
+    const matYellow=new THREE.MeshStandardMaterial({color:0xb98d35,roughness:.65});
+    function box(x,y,z,w,h,d,mat,px=0,py=0,pz=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(px,py,pz);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+    // arena
+    box(0,-.12,0,38,.24,38,matFloor,0,0,0);
+    box(0,2.5,-18,38,5,.5,matWall,0,0,0); box(0,2.5,18,38,5,.5,matWall,0,0,0); box(-18.5,2.5,0,.5,5,36,matWall,0,0,0); box(18.5,2.5,0,.5,5,36,matWall,0,0,0);
+    // corridor walls and rooms
+    [-10,-3,5,12].forEach((z,i)=>{box(0,2.5,z,31,.5,.5,matDark,0,0,0)});
+    [[-10,-10,5,7],[8,-10,5,7],[-12,5,5,8],[12,5,5,8]].forEach(a=>{box(0,2.5,0,a[2],5,a[3],matWall,a[0],0,a[1]);});
+    // central cover
+    [[-6,0,3,1.2],[6,-5,3,1.2],[10,10,3,1.2],[-10,12,3,1.2],[0,-12,4,1]].forEach(a=>box(0,a[3]/2,0,a[2],a[3],1,matDark,a[0],0,a[1]));
+    // visual details
+    for(let i=-15;i<16;i+=3){const l=new THREE.Mesh(new THREE.BoxGeometry(.08,.06,2.4),matYellow);l.position.set(i,.04,-17.5);l.rotation.z=.25;scene.add(l)}
+    [-13,-7,7,14].forEach(x=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,2.8,10),matDark);c.position.set(x,1.4,16);scene.add(c);});
+
+    // weapon
+    const weapon=new THREE.Group(); camera.add(weapon); scene.add(camera); weapon.position.set(.48,-.42,-.78); weapon.rotation.set(.02,-.03,.02);
+    let gunLoaded=false;
+    new OBJLoader().load('/GLOCK19.obj',obj=>{gunLoaded=true;obj.traverse(c=>{if(c.isMesh){c.material=new THREE.MeshStandardMaterial({color:0x171c1b,metalness:.65,roughness:.32});c.castShadow=true}});obj.scale.setScalar(.025);obj.rotation.set(-.08,Math.PI,-.05);obj.position.set(0,-.06,0);weapon.add(obj)});
+    // fallback silhouette if obj loads slowly
+    const fallback=new THREE.Mesh(new THREE.BoxGeometry(.22,.38,.75),new THREE.MeshStandardMaterial({color:0x151a19,metalness:.7,roughness:.25}));fallback.position.set(0,-.08,-.05);weapon.add(fallback);
+
+    let yaw=0,pitch=0,started=false,mouseDown=false;
+    const keys={};let vy=0,grounded=true,health=100,ammo=15,reserve=45,reloading=false;
+    camera.position.set(0,1.65,15); yaw=0;
+    const player={r:0.45};
+
+    function pointerLock(){if(document.pointerLockElement!==renderer.domElement)renderer.domElement.requestPointerLock?.()}
+    document.getElementById('play').onclick=()=>{started=true;document.getElementById('start').style.display='none';pointerLock()};
+    document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0022;pitch-=e.movementY*.0020;pitch=Math.max(-1.25,Math.min(1.25,pitch))}});
+    document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')reload();if(e.code==='KeyE')rescue()});document.addEventListener('keyup',e=>keys[e.code]=false);
+    document.addEventListener('mousedown',()=>{mouseDown=true;if(started)pointerLock()});document.addEventListener('mouseup',()=>mouseDown=false);
+
+    const enemies=[];const civils=[];
+    function human(color,enemy=true){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.75,4,8),new THREE.MeshStandardMaterial({color}));body.position.y=1;body.castShadow=true;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.28,12,8),new THREE.MeshStandardMaterial({color:enemy?0x8c6a54:0xd0b29a}));head.position.y=1.95;head.castShadow=true;g.add(head);return g}
+    [[-12,-12],[-5,-8],[8,-13],[13,8],[-11,12]].forEach((p,i)=>{const e=human(i%2?0x111918:0x26302e,true);e.position.set(p[0],0,p[1]);e.userData.enemy=true;e.userData.alive=true;scene.add(e);enemies.push(e)});
+    [[-4,13],[11,-7]].forEach(p=>{const c=human(0xc3a44b,false);c.position.set(p[0],0,p[1]);c.userData.civil=true;c.userData.rescued=false;c.scale.set(.9,.9,.9);scene.add(c);civils.push(c)});
+
+    const raycaster=new THREE.Raycaster();
+    function shoot(){if(!started||reloading||ammo<=0)return;ammo--;updateAmmo();weapon.position.z=-.68;setTimeout(()=>weapon.position.z=-.78,70);
+      raycaster.setFromCamera(new THREE.Vector2(0,0),camera);raycaster.far=45;
+      const hits=raycaster.intersectObjects([...enemies,...civils],true);
+      if(hits.length){let root=hits[0].object;while(root.parent&&!root.userData.enemy&&!root.userData.civil&&root.parent!==scene)root=root.parent;
+        if(root.userData.enemy&&root.userData.alive){root.userData.alive=false;root.visible=false;updateObjectives();status('THREAT NEUTRALIZED','target eliminated')}
+      }
+    }
+    document.addEventListener('mousedown',e=>{if(e.button===0&&started)shoot()});
+    function reload(){if(reloading||ammo===15||reserve<=0)return;reloading=true;status('RELOADING','GLOCK 19');setTimeout(()=>{const n=Math.min(15-ammo,reserve);ammo+=n;reserve-=n;reloading=false;updateAmmo();status('SECTOR 4','CLEAR THE BUILDING')},1400)}
+    function updateAmmo(){document.getElementById('ammo-count').textContent=String(ammo).padStart(2,'0');document.getElementById('ammo-reserve').textContent='/ '+reserve}
+    let enemiesDone=0,civilsDone=0;
+    function updateObjectives(){enemiesDone=enemies.filter(e=>!e.userData.alive).length;civilsDone=civils.filter(c=>c.userData.rescued).length;document.getElementById('enemyCount').textContent=enemiesDone+'/5';document.getElementById('civilCount').textContent=civilsDone+'/2';if(enemiesDone===5)document.getElementById('objEnemies').className='objective done';if(civilsDone===2)document.getElementById('objCivil').className='objective done';if(enemiesDone===5&&civilsDone===2){status('MISSION COMPLETE','ALL OBJECTIVES SECURED')}}
+    function rescue(){let near=civils.find(c=>!c.userData.rescued&&c.position.distanceTo(camera.position)<2.2);if(near){near.userData.rescued=true;near.visible=false;updateObjectives();status('CIVIL RESCUED','evacuation confirmed')}}
+    function status(a,b){document.getElementById('statusTitle').textContent=a;document.getElementById('statusSub').textContent=b}
+
+    function damage(){health=Math.max(0,health-8);document.getElementById('healthText').textContent=health;document.getElementById('healthfill').style.width=health+'%';document.getElementById('damage').style.opacity='.75';setTimeout(()=>document.getElementById('damage').style.opacity='0',180);if(health<=0){status('OPERATIVE DOWN','MISSION FAILED');started=false}}
+
+    // mobile controls
+    let joy={x:0,y:0};const stick=document.getElementById('stick'),dot=document.getElementById('stickdot');
+    function stickMove(e){const r=stick.getBoundingClientRect(),t=e.touches?.[0]||e;joy.x=((t.clientX-(r.left+r.width/2))/(r.width/2));joy.y=((t.clientY-(r.top+r.height/2))/(r.height/2));let len=Math.hypot(joy.x,joy.y);if(len>1){joy.x/=len;joy.y/=len}dot.style.transform=`translate(${joy.x*31}px,${joy.y*31}px)`}
+    stick.addEventListener('touchstart',stickMove,{passive:true});stick.addEventListener('touchmove',stickMove,{passive:true});stick.addEventListener('touchend',()=>{joy.x=joy.y=0;dot.style.transform='translate(0,0)'},{passive:true});document.getElementById('fire').addEventListener('touchstart',e=>{e.preventDefault();shoot()},{passive:false});document.getElementById('reload').addEventListener('touchstart',e=>{e.preventEvent?.();reload()},{passive:false});
+
+    const clock=new THREE.Clock();let hitTimer=0;
+    function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);
+      if(started&&health>0){camera.rotation.set(pitch,yaw,0,'YXZ');
+        let forward=(keys.KeyW||joy.y<-.2?1:0)-(keys.KeyS||joy.y>.2?1:0);let side=(keys.KeyD||joy.x>.2?1:0)-(keys.KeyA||joy.x<-.2?1:0);const speed=(keys.ShiftLeft?5.4:3.4)*dt;const sin=Math.sin(yaw),cos=Math.cos(yaw);camera.position.x+=(cos*side+sin*forward)*speed;camera.position.z+=(-sin*side+cos*forward)*speed;
+        camera.position.x=Math.max(-17,Math.min(17,camera.position.x));camera.position.z=Math.max(-16.8,Math.min(16.8,camera.position.z));
+      }
+      // enemies react and damage nearby player
+      enemies.forEach((e,i)=>{if(!e.userData.alive)return;const d=e.position.distanceTo(camera.position);if(d<12){e.lookAt(camera.position.x,e.position.y,camera.position.z);if(d<8){hitTimer-=dt;if(hitTimer<=0){hitTimer=1.4+i*.12;damage()}}}});
+      // weapon subtle breathing
+      weapon.position.y=-.42+Math.sin(performance.now*.004)*.006;
+      // nearby rescue prompt
+      let near=civils.find(c=>!c.userData.rescued&&c.position.distanceTo(camera.position)<2.2);document.getElementById('interact').style.display=near?'block':'none';
+      renderer.render(scene,camera);
+    }animate();
+    addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+  </script>
+</body>
+</html>

@@ -1,1 +1,0 @@
-{"name":"breach-point","private":true,"scripts":{"dev":"npx serve -s . -l 3002","build":"mkdir -p dist && cp index.html dist/index.html && cp public/GLOCK19.obj dist/GLOCK19.obj"}}

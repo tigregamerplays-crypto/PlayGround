@@ -13,6 +13,9 @@ let lastTime = 0;
 let yaw = 0;
 let pitch = -0.02;
 let player = { x: 0, y: 0, z: 1.7 };
+let dragActive = false;
+let dragX = 0;
+let dragY = 0;
 
 function openModal(title, text) {
   modalTitle.textContent = title;
@@ -35,7 +38,6 @@ function enterGame() {
   gameScreen.classList.remove('hidden');
   document.getElementById('locationName').textContent = 'Base vazia';
   resizeCanvas();
-  if (canvas.requestPointerLock) canvas.requestPointerLock();
 }
 
 function returnToMenu() {
@@ -66,13 +68,42 @@ function project3D(x, y, z) {
   return { x: sx, y: sy, depth: ry };
 }
 
+function drawClouds(w, h, horizon) {
+  const drift = (performance.now() * 0.004 + yaw * 35) % (w + 420);
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  ctx.fillStyle = '#f4f3ea';
+
+  const clouds = [
+    { x: drift - 180, y: horizon * 0.22, s: 1.0 },
+    { x: (drift * 0.68 + w * 0.48) % (w + 320) - 160, y: horizon * 0.48, s: 0.72 },
+    { x: (drift * 0.42 + w * 0.78) % (w + 380) - 190, y: horizon * 0.12, s: 0.58 }
+  ];
+
+  clouds.forEach((cloud) => {
+    ctx.beginPath();
+    ctx.ellipse(cloud.x, cloud.y, 70 * cloud.s, 18 * cloud.s, 0, 0, Math.PI * 2);
+    ctx.ellipse(cloud.x - 45 * cloud.s, cloud.y + 5 * cloud.s, 38 * cloud.s, 13 * cloud.s, 0, 0, Math.PI * 2);
+    ctx.ellipse(cloud.x + 48 * cloud.s, cloud.y + 4 * cloud.s, 44 * cloud.s, 14 * cloud.s, 0, 0, Math.PI * 2);
+    ctx.ellipse(cloud.x - 15 * cloud.s, cloud.y - 12 * cloud.s, 34 * cloud.s, 23 * cloud.s, 0, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
 function draw3D() {
   const w = canvas.clientWidth;
   const h = canvas.clientHeight;
   const horizon = h * (0.5 + pitch);
 
-  ctx.fillStyle = '#030303';
-  ctx.fillRect(0, 0, w, h);
+  const sky = ctx.createLinearGradient(0, 0, 0, Math.max(horizon, 1));
+  sky.addColorStop(0, '#1b4d78');
+  sky.addColorStop(0.55, '#6ea2c7');
+  sky.addColorStop(1, '#d7c0a1');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, horizon);
+
+  drawClouds(w, h, horizon);
 
   // Ground: a pure black, empty 3D plane.
   ctx.fillStyle = '#050505';
@@ -143,17 +174,31 @@ window.addEventListener('keydown', (event) => {
   if (mode === 'game') keys.add(key);
 });
 window.addEventListener('keyup', (event) => keys.delete(event.key.toLowerCase()));
-window.addEventListener('mousemove', (event) => {
-  if (mode === 'game' && document.pointerLockElement === canvas) {
-    yaw -= event.movementX * 0.0022;
-    pitch -= event.movementY * 0.0012;
-    pitch = Math.max(-0.35, Math.min(0.35, pitch));
-  }
+canvas.addEventListener('pointerdown', (event) => {
+  if (mode !== 'game') return;
+  if (event.target.closest('.back-button')) return;
+  dragActive = true;
+  dragX = event.clientX;
+  dragY = event.clientY;
+  canvas.setPointerCapture?.(event.pointerId);
 });
 
-canvas.addEventListener('click', () => {
-  if (mode === 'game' && canvas.requestPointerLock) canvas.requestPointerLock();
+canvas.addEventListener('pointermove', (event) => {
+  if (!dragActive || mode !== 'game') return;
+  const dx = event.clientX - dragX;
+  const dy = event.clientY - dragY;
+  dragX = event.clientX;
+  dragY = event.clientY;
+  yaw -= dx * 0.004;
+  pitch -= dy * 0.002;
+  pitch = Math.max(-0.35, Math.min(0.35, pitch));
 });
+
+canvas.addEventListener('pointerup', (event) => {
+  dragActive = false;
+  canvas.releasePointerCapture?.(event.pointerId);
+});
+canvas.addEventListener('pointercancel', () => { dragActive = false; });
 
 document.querySelectorAll('[data-action]').forEach((button) => {
   button.addEventListener('click', () => {
@@ -161,7 +206,7 @@ document.querySelectorAll('[data-action]').forEach((button) => {
     if (action === 'play-story') enterGame();
     if (action === 'back-menu') returnToMenu();
     if (action === 'close-modal') closeModal();
-    if (action === 'settings') openModal('Settings', 'WASD ou setas: mover\nMouse: olhar\nShift: correr\nESC: voltar ao menu');
+    if (action === 'settings') openModal('Settings', 'WASD ou setas: mover\nArraste na tela: olhar\nShift: correr\nESC: voltar ao menu');
   });
 });
 modalAction.addEventListener('click', closeModal);

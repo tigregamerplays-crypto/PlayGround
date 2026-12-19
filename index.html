@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Grand Theft Auto V</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="app">
+    <section id="menuScreen" class="menu-screen" aria-label="Menu principal">
+      <header class="topbar">
+        <div class="social-links" aria-label="Redes sociais">
+          <button class="social-btn" data-action="social" aria-label="Rockstar Games">
+            <span class="rockstar-mark">R<sup>★</sup></span>
+          </button>
+          <button class="social-btn social-x" data-action="social" aria-label="X">𝕏</button>
+        </div>
+        <nav class="topnav" aria-label="Navegação principal">
+          <button data-action="show-news">Novidades</button>
+          <button data-action="show-story">Jogo Story</button>
+          <button data-action="show-online">Jogo Online</button>
+        </nav>
+        <button class="close-btn" data-action="close" aria-label="Fechar">×</button>
+      </header>
+
+      <div class="menu-content">
+        <div class="brand" aria-label="Grand Theft Auto V">
+          <div class="brand-grand">grand</div>
+          <div class="brand-theft">theft</div>
+          <div class="brand-auto">auto</div>
+          <div class="brand-v">V</div>
+          <div class="brand-r">R<sup>★</sup></div>
+        </div>
+
+        <div class="menu-side">
+          <p class="game-status">Grand Theft Auto V</p>
+          <div class="actions">
+            <button class="action-btn primary" data-action="play-story">
+              <span>Jogar</span>
+              <small>Modo História</small>
+            </button>
+            <button class="action-btn" data-action="play-online">
+              <span>GTA Online</span>
+              <small>Entrar no modo online</small>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <button class="tiny-btn" data-action="settings">Configurações</button>
+        <div class="stats">
+          <div><span class="stat-label">Último save</span><strong id="lastSave">—</strong></div>
+          <div><span class="stat-label">Status</span><strong id="statusText">Pronto</strong></div>
+        </div>
+      </footer>
+    </section>
+
+    <section id="gameScreen" class="game-screen hidden" aria-label="Mapa base">
+      <canvas id="gameCanvas"></canvas>
+      <div class="game-ui">
+        <div class="top-left">
+          <span class="map-name">LOS SANTOS</span>
+          <span id="locationName">Base vazia</span>
+        </div>
+        <div class="crosshair" aria-hidden="true"></div>
+        <div class="bottom-left">
+          <div class="health-row"><span>VIDA</span><div class="bar"><i id="healthBar"></i></div></div>
+          <div class="health-row armor"><span>COLETE</span><div class="bar"><i id="armorBar"></i></div></div>
+        </div>
+        <div id="gamePrompt" class="game-prompt hidden"></div>
+      </div>
+      <button id="backButton" class="back-button" data-action="back-menu">← Menu</button>
+      <div class="controls-hint">WASD / Setas para mover · Shift para correr · ESC para menu</div>
+      <div class="touch-controls" aria-label="Controles móveis">
+        <div class="dpad">
+          <button data-key="ArrowUp" aria-label="Cima">▲</button>
+          <button data-key="ArrowLeft" aria-label="Esquerda">◀</button>
+          <button data-key="ArrowRight" aria-label="Direita">▶</button>
+          <button data-key="ArrowDown" aria-label="Baixo">▼</button>
+        </div>
+        <button class="run-touch" data-key="Shift">CORRER</button>
+      </div>
+    </section>
+
+    <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <button class="modal-close" data-action="close-modal" aria-label="Fechar">×</button>
+        <h2 id="modalTitle"></h2>
+        <p id="modalText"></p>
+        <button id="modalAction" class="modal-action" data-action="modal-action">OK</button>
+      </div>
+    </div>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

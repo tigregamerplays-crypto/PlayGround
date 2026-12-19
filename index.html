@@ -32,11 +32,8 @@
       <button id="backButton" class="back-button" data-action="back-menu">← Menu</button>
       <div class="controls-hint">WASD / Setas para mover · Mouse para olhar · ESC para menu</div>
       <div class="touch-controls" aria-label="Controles móveis">
-        <div class="dpad">
-          <button data-key="ArrowUp" aria-label="Cima">▲</button>
-          <button data-key="ArrowLeft" aria-label="Esquerda">◀</button>
-          <button data-key="ArrowRight" aria-label="Direita">▶</button>
-          <button data-key="ArrowDown" aria-label="Baixo">▼</button>
+        <div id="moveJoystick" class="joystick" aria-label="Mover personagem">
+          <div id="joystickKnob" class="joystick-knob"></div>
         </div>
         <button class="run-touch" data-key="Shift">CORRER</button>
       </div>

@@ -13,6 +13,8 @@ let lastTime = 0;
 let yaw = 0;
 let pitch = -0.02;
 let player = { x: 0, y: 0, z: 1.7 };
+let moveInput = { x: 0, y: 0 };
+let joystickPointerId = null;
 let dragActive = false;
 let dragX = 0;
 let dragY = 0;
@@ -43,6 +45,12 @@ function enterGame() {
 function returnToMenu() {
   mode = 'menu';
   keys.clear();
+  dragActive = false;
+  joystickPointerId = null;
+  moveInput.x = 0;
+  moveInput.y = 0;
+  const knob = document.getElementById('joystickKnob');
+  if (knob) knob.style.transform = 'translate(0px, 0px)';
   if (document.pointerLockElement) document.exitPointerLock();
   gameScreen.classList.add('hidden');
   menuScreen.classList.remove('hidden');
@@ -105,8 +113,8 @@ function draw3D() {
 
   drawClouds(w, h, horizon);
 
-  // Ground: a pure black, empty 3D plane.
-  ctx.fillStyle = '#050505';
+  // Ground: a pure white, empty 3D plane.
+  ctx.fillStyle = '#f3f3ef';
   ctx.beginPath();
   ctx.moveTo(0, horizon);
   ctx.lineTo(w, horizon);
@@ -149,7 +157,15 @@ function update(time) {
     if (keys.has('a') || keys.has('arrowleft')) side -= 1;
     if (keys.has('d') || keys.has('arrowright')) side += 1;
 
+    forward = Math.max(-1, Math.min(1, forward - moveInput.y));
+    side = Math.max(-1, Math.min(1, side + moveInput.x));
+
     if (forward || side) {
+      const inputLength = Math.hypot(forward, side);
+      if (inputLength > 1) {
+        forward /= inputLength;
+        side /= inputLength;
+      }
       const speed = keys.has('shift') ? 7 : 4;
       const fx = Math.sin(yaw);
       const fy = Math.cos(yaw);
@@ -161,6 +177,52 @@ function update(time) {
     draw3D();
   }
   requestAnimationFrame(update);
+}
+
+const moveJoystick = document.getElementById('moveJoystick');
+const joystickKnob = document.getElementById('joystickKnob');
+
+function updateJoystick(event) {
+  if (!moveJoystick || joystickPointerId !== event.pointerId) return;
+  const rect = moveJoystick.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+  let dx = event.clientX - centerX;
+  let dy = event.clientY - centerY;
+  const maxDistance = rect.width * 0.34;
+  const distance = Math.hypot(dx, dy);
+  if (distance > maxDistance) {
+    dx = dx / distance * maxDistance;
+    dy = dy / distance * maxDistance;
+  }
+  moveInput.x = dx / maxDistance;
+  moveInput.y = dy / maxDistance;
+  if (joystickKnob) joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+}
+
+function resetJoystick(event) {
+  if (event && joystickPointerId !== event.pointerId) return;
+  joystickPointerId = null;
+  moveInput.x = 0;
+  moveInput.y = 0;
+  if (joystickKnob) joystickKnob.style.transform = 'translate(0px, 0px)';
+}
+
+if (moveJoystick) {
+  moveJoystick.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    joystickPointerId = event.pointerId;
+    moveJoystick.setPointerCapture?.(event.pointerId);
+    updateJoystick(event);
+  });
+  moveJoystick.addEventListener('pointermove', updateJoystick);
+  moveJoystick.addEventListener('pointerup', (event) => {
+    event.preventDefault();
+    moveJoystick.releasePointerCapture?.(event.pointerId);
+    resetJoystick(event);
+  });
+  moveJoystick.addEventListener('pointercancel', resetJoystick);
 }
 
 window.addEventListener('resize', () => { if (mode === 'game') resizeCanvas(); });
@@ -176,7 +238,7 @@ window.addEventListener('keydown', (event) => {
 window.addEventListener('keyup', (event) => keys.delete(event.key.toLowerCase()));
 canvas.addEventListener('pointerdown', (event) => {
   if (mode !== 'game') return;
-  if (event.target.closest('.back-button')) return;
+  if (event.target.closest?.('button, .touch-controls, .joystick')) return;
   dragActive = true;
   dragX = event.clientX;
   dragY = event.clientY;
@@ -210,16 +272,6 @@ document.querySelectorAll('[data-action]').forEach((button) => {
   });
 });
 modalAction.addEventListener('click', closeModal);
-
-document.querySelectorAll('.touch-controls [data-key]').forEach((button) => {
-  const key = button.dataset.key.toLowerCase();
-  const start = (event) => { event.preventDefault(); keys.add(key); };
-  const end = (event) => { event.preventDefault(); keys.delete(key); };
-  button.addEventListener('pointerdown', start);
-  button.addEventListener('pointerup', end);
-  button.addEventListener('pointerleave', end);
-  button.addEventListener('pointercancel', end);
-});
 
 resizeCanvas();
 requestAnimationFrame(update);

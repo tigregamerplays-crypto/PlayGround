@@ -1,105 +1,47 @@
-@import url('https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@400;600;700&family=Libre+Bodoni:wght@700&display=swap');
-
-: :root {
-  --green: #9ecb3b;
-  --ink: #0a0a0a;
-}
-
 * { box-sizing: border-box; }
 html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
-body { background: #080808; color: #fff; font-family: "Barlow Condensed", Arial, sans-serif; }
+body { background: #000; color: #fff; font-family: Arial, Helvetica, sans-serif; }
 button { color: inherit; font: inherit; cursor: pointer; }
 .hidden { display: none !important; }
-
 .app, .menu-screen, .game-screen { width: 100%; height: 100%; }
+
 .menu-screen {
   position: relative;
   overflow: hidden;
   background:
-    radial-gradient(ellipse at 72% 54%, rgba(24,24,24,.28) 0 15%, transparent 36%),
+    linear-gradient(90deg, rgba(0,0,0,.12) 0 58%, transparent 58%),
+    radial-gradient(ellipse at 72% 68%, rgba(24,24,24,.28) 0 12%, transparent 36%),
     linear-gradient(112deg, #050505 0 70%, #0b0b0b 70% 100%);
 }
 .menu-screen::before {
   content: "";
   position: absolute;
   inset: 0;
-  opacity: .14;
+  opacity: .12;
   background-image: repeating-linear-gradient(0deg, transparent 0 3px, rgba(255,255,255,.025) 3px 4px);
-  pointer-events: none;
 }
-.topbar {
-  position: absolute; z-index: 5; top: 0; left: 0; right: 0;
-  height: 68px; display: flex; align-items: center;
-  border-bottom: 1px solid rgba(255,255,255,.1);
-  background: rgba(0,0,0,.72);
+.menu-actions {
+  position: absolute;
+  z-index: 3;
+  left: 3.9%;
+  bottom: 6.2%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
 }
-.social-links { height: 100%; display: flex; align-items: center; border-right: 1px solid rgba(255,255,255,.1); }
-.social-btn {
-  width: 62px; height: 100%; border: 0; border-right: 1px solid rgba(255,255,255,.1);
-  background: transparent; font-weight: 700;
+.menu-actions button {
+  border: 0;
+  background: transparent;
+  padding: 4px 0;
+  text-align: left;
+  text-transform: uppercase;
+  font-size: clamp(14px, 1.25vw, 18px);
+  font-weight: 700;
+  letter-spacing: -.3px;
+  text-shadow: 0 2px 3px #000;
 }
-.social-btn:hover { background: rgba(255,255,255,.08); }
-.rockstar-mark { font-family: Georgia, serif; font-size: 25px; letter-spacing: -4px; }
-.rockstar-mark sup { color: #8fbd38; font-size: 9px; }
-.social-x { font-size: 19px; }
-.topnav { height: 100%; display: flex; align-items: center; padding-left: 30px; }
-.topnav button {
-  height: 100%; min-width: 116px; border: 0; background: transparent;
-  text-transform: uppercase; font-size: 15px; letter-spacing: .8px; opacity: .82;
-}
-.topnav button:hover { opacity: 1; background: rgba(255,255,255,.035); }
-.close-btn {
-  position: absolute; right: 25px; width: 42px; height: 42px;
-  border: 1px solid rgba(255,255,255,.22); border-radius: 50%; background: transparent;
-  font-size: 28px; line-height: 36px; opacity: .75;
-}
-.close-btn:hover { opacity: 1; border-color: #fff; }
-
-.menu-content { position: absolute; inset: 68px 0 58px 0; }
-.brand {
-  position: absolute; left: 9.5%; top: 50%; width: 300px; height: 330px;
-  transform: translateY(-53%) rotate(-2deg); filter: drop-shadow(0 10px 18px rgba(0,0,0,.8));
-}
-.brand-grand, .brand-theft, .brand-auto {
-  position: absolute; color: #111; -webkit-text-stroke: 2px #efefef;
-  text-shadow: 3px 3px 0 #777, 6px 6px 0 #050505;
-  font-family: "Libre Bodoni", Georgia, serif; font-weight: 700;
-  text-transform: lowercase; letter-spacing: -7px;
-}
-.brand-grand { top: 0; left: 12px; font-size: 105px; }
-.brand-theft { top: 82px; left: 4px; font-size: 90px; }
-.brand-auto { top: 155px; left: 62px; font-size: 91px; }
-.brand-v {
-  position: absolute; right: 20px; top: 95px; font-family: "Anton", Impact, sans-serif;
-  font-size: 170px; line-height: 1; color: #050505; -webkit-text-stroke: 3px #f1f1f1;
-  text-shadow: 7px 7px 0 #777, 12px 12px 0 #020202;
-}
-.brand-r { position: absolute; right: 5px; bottom: 0; font-size: 29px; font-weight: 700; }
-.brand-r sup { color: var(--green); }
-
-.menu-side { position: absolute; right: 8%; top: 50%; width: 330px; transform: translateY(-48%); }
-.game-status { text-transform: uppercase; letter-spacing: 2.5px; font-size: 15px; opacity: .75; margin: 0 0 12px 4px; }
-.actions { border-top: 1px solid rgba(255,255,255,.2); }
-.action-btn {
-  width: 100%; height: 86px; display: flex; flex-direction: column; justify-content: center;
-  text-align: left; padding: 0 24px; border: 0; border-bottom: 1px solid rgba(255,255,255,.16);
-  background: rgba(255,255,255,.025); text-transform: uppercase;
-}
-.action-btn span { font-size: 24px; letter-spacing: 1.2px; }
-.action-btn small { margin-top: 5px; opacity: .5; letter-spacing: .6px; }
-.action-btn:hover, .action-btn.primary { background: rgba(255,255,255,.14); }
-.action-btn.primary { border-left: 4px solid var(--green); }
-
-.footer {
-  position: absolute; z-index: 5; bottom: 0; left: 0; right: 0; height: 58px;
-  display: flex; align-items: center; border-top: 1px solid rgba(255,255,255,.1); background: rgba(0,0,0,.72);
-}
-.tiny-btn { height: 100%; width: 150px; border: 0; border-right: 1px solid rgba(255,255,255,.1); background: transparent; text-transform: uppercase; }
-.tiny-btn:hover { background: rgba(255,255,255,.07); }
-.stats { margin-left: auto; display: flex; height: 100%; }
-.stats div { min-width: 150px; display: flex; flex-direction: column; justify-content: center; border-left: 1px solid rgba(255,255,255,.1); padding: 0 16px; }
-.stat-label { text-transform: uppercase; opacity: .45; font-size: 10px; letter-spacing: 1px; }
-.stats strong { font-size: 13px; margin-top: 3px; }
+.menu-actions button:hover, .menu-actions button:focus-visible { color: #aeca52; outline: none; }
 
 .game-screen { position: relative; background: #050505; }
 #gameCanvas { width: 100%; height: 100%; display: block; }
@@ -118,27 +60,16 @@ button { color: inherit; font: inherit; cursor: pointer; }
 .game-prompt { position: absolute; left: 50%; bottom: 85px; transform: translateX(-50%); padding: 8px 12px; background: rgba(0,0,0,.75); }
 .touch-controls { display: none; }
 
-.modal { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.72); backdrop-filter: blur(3px); }
-.modal-card { position: relative; width: min(420px, calc(100% - 40px)); padding: 32px; background: #111; border: 1px solid rgba(255,255,255,.16); box-shadow: 0 20px 60px #000; }
-.modal-card h2 { margin: 0 0 12px; text-transform: uppercase; letter-spacing: 1px; }
+.modal { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,.72); }
+.modal-card { position: relative; width: min(420px, calc(100% - 40px)); padding: 32px; background: #111; border: 1px solid rgba(255,255,255,.16); }
+.modal-card h2 { margin: 0 0 12px; text-transform: uppercase; }
 .modal-card p { line-height: 1.5; color: #bbb; }
 .modal-close { position: absolute; right: 10px; top: 8px; border: 0; background: transparent; font-size: 24px; }
-.modal-action { margin-top: 10px; border: 0; background: var(--green); color: #111; min-width: 100px; height: 42px; font-weight: 700; text-transform: uppercase; }
+.modal-action { margin-top: 10px; border: 0; background: #9ecb3b; color: #111; min-width: 100px; height: 42px; font-weight: 700; text-transform: uppercase; }
 
 @media (max-width: 800px) {
-  .topbar { height: 58px; }
-  .social-links { display: none; }
-  .topnav { padding-left: 4px; }
-  .topnav button { min-width: 0; width: 31.5vw; padding: 0 4px; font-size: 12px; }
-  .close-btn { width: 36px; height: 36px; right: 8px; }
-  .brand { left: 50%; top: 30%; transform: translate(-50%, -50%) scale(.58) rotate(-2deg); }
-  .menu-side { left: 24px; right: 24px; bottom: 18px; top: auto; width: auto; transform: none; }
-  .game-status { display: none; }
-  .action-btn { height: 68px; }
-  .action-btn span { font-size: 20px; }
-  .footer { height: 48px; }
-  .tiny-btn { width: 130px; }
-  .stats { display: none; }
+  .menu-actions { left: 24px; bottom: 30px; }
+  .menu-actions button { font-size: 16px; }
   .controls-hint { display: none; }
   .touch-controls { display: block; position: absolute; inset: 0; pointer-events: none; }
   .dpad { position: absolute; left: 18px; bottom: 18px; width: 150px; height: 150px; pointer-events: auto; }

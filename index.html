@@ -59,11 +59,11 @@ function makeCar(color=0x53616b){const c=new THREE.Group();const paint=mat(color
 const body=new THREE.Mesh(new THREE.BoxGeometry(2.12,.72,4.35),paint);body.position.y=.78;body.castShadow=true;c.add(body);
 const bump=new THREE.Mesh(new THREE.BoxGeometry(2.16,.24,4.48),bumper);bump.position.y=.48;bump.castShadow=true;c.add(bump);
 const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.70,.72,2.05),paint);cabin.position.set(0,1.36,-.12);cabin.castShadow=true;c.add(cabin);
-for(let side of [-1,1]){const w=new THREE.Mesh(new THREE.BoxGeometry(.025,.48,.78),glass);w.position.set(side*.86,1.39,-.62);c.add(w);const rear=new THREE.Mesh(new THREE.BoxGeometry(.025,.43,.52),glass);rear.position.set(side*.86,1.36,.62);c.add(rear)}
+const doors=[];for(let side of [-1,1]){const door=new THREE.Group();door.position.set(side*.94,1.05,-1.08);door.userData.side=side;c.add(door);const panel=new THREE.Mesh(new THREE.BoxGeometry(.09,.62,1.30),paint);panel.position.set(side*.12,-.06,.65);panel.castShadow=true;door.add(panel);const window=new THREE.Mesh(new THREE.BoxGeometry(.045,.38,.72),glass);window.position.set(side*.13,.22,.64);door.add(window);const handle=new THREE.Mesh(new THREE.BoxGeometry(.05,.055,.22),rimMat);handle.position.set(side*.18,.04,.57);door.add(handle);doors.push(door);const rear=new THREE.Mesh(new THREE.BoxGeometry(.025,.43,.52),glass);rear.position.set(side*.86,1.36,.62);c.add(rear)}
 const windshield=new THREE.Mesh(new THREE.PlaneGeometry(1.52,.58),glass);windshield.position.set(0,1.42,-1.12);windshield.rotation.x=-.55;c.add(windshield);const backglass=new THREE.Mesh(new THREE.PlaneGeometry(1.52,.50),glass);backglass.position.set(0,1.42,.82);backglass.rotation.x=.48;c.add(backglass);
 const wheels=[];for(let sx of [-1.05,1.05])for(let sz of [-1.35,1.35]){const pivot=new THREE.Group();pivot.position.set(sx,.43,sz);c.add(pivot);const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.32,16),rubber);wheel.rotation.z=Math.PI/2;wheel.castShadow=true;pivot.add(wheel);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.33,12),rimMat);rim.rotation.z=Math.PI/2;pivot.add(rim);wheels.push({pivot,wheel,front:sz<0})}
 for(let sx of [-.72,.72]){const light=new THREE.Mesh(new THREE.BoxGeometry(.42,.18,.055),mat(0xe5dfc2,.4));light.position.set(sx,.86,-2.63);c.add(light);const tail=new THREE.Mesh(new THREE.BoxGeometry(.38,.16,.055),mat(0x8e2924,.5));tail.position.set(sx,.78,2.19);c.add(tail)}
-c.userData.speed=0;c.userData.steer=0;c.userData.wheels=wheels;return c}
+c.userData.speed=0;c.userData.steer=0;c.userData.wheels=wheels;c.userData.doors=doors;return c}
 const car=makeCar();car.position.set(3,0,13);car.rotation.y=Math.PI;scene.add(car);
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')toggleCar()});addEventListener('keyup',e=>keys[e.code]=false);
 let mouseDown=false,mouseX=0,mouseY=0,camYaw=Math.PI,camPitch=.32;let playerFollowCamera=false,playerFacingYaw=0;addEventListener('mousedown',()=>mouseDown=true);addEventListener('mouseup',()=>mouseDown=false);addEventListener('mousemove',e=>{if(mouseDown){camYaw-=e.movementX*.003;camPitch=Math.max(.08,Math.min(.85,camPitch+e.movementY*.002))}});
@@ -83,7 +83,24 @@ const deadzone=(value,amount=.16)=>Math.abs(value)<amount?0:(value-Math.sign(val
 addEventListener('gamepadconnected',event=>{gamepadIndex=event.gamepad.index;gamepadStatus.textContent='Controle: '+(event.gamepad.id||'conectado');gamepadStatus.style.color='#7dff83'});
 addEventListener('gamepaddisconnected',event=>{if(gamepadIndex===event.gamepad.index){gamepadIndex=null;gamepadStatus.textContent='Controle: não conectado';gamepadStatus.style.color='#b9c6cc'}});
 function readGamepad(){const pads=navigator.getGamepads?navigator.getGamepads():[];if(gamepadIndex!==null&&pads[gamepadIndex])return pads[gamepadIndex];for(let i=0;i<pads.length;i++)if(pads[i])return pads[i];return null}
-function toggleCar(){if(inCar){inCar=false;player.position.copy(car.position).add(new THREE.Vector3(2,0,0));player.visible=true}else if(player.position.distanceTo(car.position)<4){inCar=true;player.visible=false}}
+let carDoors=car.userData.doors||[];
+let enteringCar=false,exitingCar=false,doorSequence=0,doorSide=1,doorVector=new THREE.Vector3(),seatVector=new THREE.Vector3();
+const ease=(t)=>t*t*(3-2*t);
+function toggleCar(){
+ if(enteringCar||exitingCar)return;
+ if(inCar){
+  exitingCar=true;doorSequence=0;doorSide=1;
+  doorVector.set(doorSide*.94,1.05,-.43).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y).add(car.position);
+  player.visible=true;inCar=false;
+ }else if(player.position.distanceTo(car.position)<4){
+  enteringCar=true;doorSequence=0;
+  const localSide=new THREE.Vector3(player.position.x-car.position.x,0,player.position.z-car.position.z)
+   .applyAxisAngle(new THREE.Vector3(0,1,0),-car.rotation.y);
+  doorSide=localSide.x>=0?1:-1;
+  doorVector.set(doorSide*1.18,.0,-.43).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y).add(car.position);
+  seatVector.set(doorSide*.28,.0,-.15).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y).add(car.position);
+ }
+}
 // Touch controls are intentionally omitted; gameplay is driven by physical input.
 const clock=new THREE.Clock();let anim=0;
 function update(){const dt=Math.min(clock.getDelta(),.05);const gp=readGamepad();let gpLX=0,gpLY=0,gpRX=0,gpRY=0,gpSprint=false,gpJump=false,gpInteract=false,gpHandbrake=false,gpAccelerate=0,gpBrake=0,gpStart=false,gpSelect=false,gpUp=false,gpDown=false,gpLeft=false,gpRight=false;
@@ -96,7 +113,48 @@ const desiredCameraBehind=camYaw;
 const cameraBehindAmount=Math.cos(desiredCameraBehind-playerFacingYaw);
 if(cameraBehindAmount<-0.35)playerFollowCamera=true;
 if(cameraBehindAmount>0.75)playerFollowCamera=false;
-if(inCar){let accel=(keys.KeyW?1:0)-(keys.KeyS?1:0)-gpLY+gpAccelerate-gpBrake;let steer=(keys.KeyA?-1:0)+(keys.KeyD?1:0)+gpLX;car.userData.speed+=(accel*18-car.userData.speed)*dt*1.7;if(gpHandbrake||keys.Space)car.userData.speed*=Math.max(0,1-dt*3.5);car.userData.steer+=(steer*.55-car.userData.steer)*dt*8;if(Math.abs(car.userData.speed)<.05)car.userData.speed*=.92;car.rotation.y+=-car.userData.steer*car.userData.speed*.018*dt*10;car.position.x+=Math.sin(car.rotation.y)*car.userData.speed*dt;car.position.z+=Math.cos(car.rotation.y)*car.userData.speed*dt;car.position.x=Math.max(-150,Math.min(150,car.position.x));car.position.z=Math.max(-150,Math.min(150,car.position.z));document.getElementById('speed').textContent=Math.round(Math.abs(car.userData.speed)*6)+' km/h';car.userData.wheels.forEach((w,i)=>{w.pivot.rotation.y=w.front?-car.userData.steer*.55:0;w.wheel.rotation.x+=car.userData.speed*dt*2.4;w.pivot.position.y=.43+Math.sin(performance.now()*.018+i*Math.PI)*Math.min(.035,Math.abs(car.userData.speed)*.0015)});pos.copy(car.position)}else{document.getElementById('speed').textContent='';let dx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+gpLX,dy=(keys.KeyW?1:0)-(keys.KeyS?1:0)-gpLY;const len=Math.hypot(dx,dy);walking=len>.1;run=keys.ShiftLeft||keys.ShiftRight||gpSprint;if(!inCar){if((gpJump||keys.Space)&&!lastJump&&jumpY<=0)jumpVelocity=7.2;lastJump=gpJump||keys.Space;jumpVelocity-=20*dt;jumpY=Math.max(0,jumpY+jumpVelocity*dt);if(jumpY===0)jumpVelocity=0;}if(walking){const speed=(run?7:4)*dt;const dir=Math.atan2(dx,dy)+camYaw;vel.set(Math.sin(dir)*speed,0,Math.cos(dir)*speed);pos.add(vel);yaw=dir;if(playerFollowCamera){playerFacingYaw=yaw}else{playerFacingYaw+=Math.atan2(Math.sin(yaw-playerFacingYaw),Math.cos(yaw-playerFacingYaw))*Math.min(1,dt*2)}player.position.copy(pos);player.position.y=jumpY;player.rotation.y=playerFacingYaw}pos.x=Math.max(-150,Math.min(150,pos.x));pos.z=Math.max(-150,Math.min(150,pos.z));player.position.copy(pos);player.position.y=jumpY}
+if(enteringCar||exitingCar){
+ car.userData.speed=0;walking=false;
+ doorSequence+=dt;
+ const carDoors=car.userData.doors||[];
+ const selectedDoor=carDoors.find(d=>d.userData.side===doorSide)||carDoors[0];
+ const ud=player.userData;
+ if(enteringCar){
+  const t=doorSequence;
+  if(t<1.05){
+   const reach=ease(Math.min(1,t/1.05));
+   const target=doorVector.clone();
+   player.position.lerpVectors(pos,target,reach);
+   player.position.y=0;
+   const face=Math.atan2(target.x-player.position.x,target.z-player.position.z)+Math.PI*.5*doorSide;
+   player.rotation.y=face;
+   const arm=doorSide>0?ud.armR:ud.armL;
+   arm.rotation.x=-.85+reach*.55;arm.rotation.z=doorSide*.35*reach;
+   ud.legL.rotation.x=Math.sin(t*7)*.12;ud.legR.rotation.x=-Math.sin(t*7)*.12;
+  }else if(t<1.45){
+   const open=ease((t-1.05)/.40);
+   if(selectedDoor)selectedDoor.rotation.y=-doorSide*.95*open;
+   ud.armL.rotation.x*=.82;ud.armR.rotation.x*=.82;
+  }else if(t<3.05){
+   const move=ease((t-1.45)/1.60);
+   player.position.lerpVectors(doorVector,seatVector,move);player.position.y=0;
+   player.rotation.y=car.rotation.y;
+   ud.legL.rotation.x=move>.75?-.35:Math.sin(t*8)*.42;ud.legR.rotation.x=move>.75?.35:-Math.sin(t*8)*.42;
+   if(move>.72)player.visible=false;
+  }else if(t<3.55){
+   const close=ease((t-3.05)/.50);
+   if(selectedDoor)selectedDoor.rotation.y=-doorSide*.95*(1-close);
+   if(t>=3.42){inCar=true;enteringCar=false;doorSequence=0;player.visible=false;pos.copy(car.position);}
+  }
+ }else{
+  const t=doorSequence;
+  player.visible=true;pos.copy(car.position);
+  if(t<.45){const open=ease(t/.45);if(selectedDoor)selectedDoor.rotation.y=-doorSide*.95*open}
+  else if(t<1.45){const move=ease((t-.45)/1.0);player.position.lerpVectors(seatVector,doorVector,move);player.position.y=0;player.rotation.y=car.rotation.y}
+  else if(t<2.15){const close=ease((t-1.45)/.70);if(selectedDoor)selectedDoor.rotation.y=-doorSide*.95*(1-close);if(t>=1.85)pos.copy(doorVector).add(new THREE.Vector3(doorSide*.45,0,.2));}
+  else {exitingCar=false;doorSequence=0;player.visible=true;player.position.copy(doorVector).add(new THREE.Vector3(doorSide*.55,0,.25));pos.copy(player.position);}
+ }
+}else if(inCar){let accel=(keys.KeyW?1:0)-(keys.KeyS?1:0)-gpLY+gpAccelerate-gpBrake;let steer=(keys.KeyA?-1:0)+(keys.KeyD?1:0)+gpLX;car.userData.speed+=(accel*18-car.userData.speed)*dt*1.7;if(gpHandbrake||keys.Space)car.userData.speed*=Math.max(0,1-dt*3.5);car.userData.steer+=(steer*.55-car.userData.steer)*dt*8;if(Math.abs(car.userData.speed)<.05)car.userData.speed*=.92;car.rotation.y+=-car.userData.steer*car.userData.speed*.018*dt*10;car.position.x+=Math.sin(car.rotation.y)*car.userData.speed*dt;car.position.z+=Math.cos(car.rotation.y)*car.userData.speed*dt;car.position.x=Math.max(-150,Math.min(150,car.position.x));car.position.z=Math.max(-150,Math.min(150,car.position.z));document.getElementById('speed').textContent=Math.round(Math.abs(car.userData.speed)*6)+' km/h';car.userData.wheels.forEach((w,i)=>{w.pivot.rotation.y=w.front?-car.userData.steer*.55:0;w.wheel.rotation.x+=car.userData.speed*dt*2.4;w.pivot.position.y=.43+Math.sin(performance.now()*.018+i*Math.PI)*Math.min(.035,Math.abs(car.userData.speed)*.0015)});pos.copy(car.position)}else{document.getElementById('speed').textContent='';let dx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+gpLX,dy=(keys.KeyW?1:0)-(keys.KeyS?1:0)-gpLY;const len=Math.hypot(dx,dy);walking=len>.1;run=keys.ShiftLeft||keys.ShiftRight||gpSprint;if(!inCar){if((gpJump||keys.Space)&&!lastJump&&jumpY<=0)jumpVelocity=7.2;lastJump=gpJump||keys.Space;jumpVelocity-=20*dt;jumpY=Math.max(0,jumpY+jumpVelocity*dt);if(jumpY===0)jumpVelocity=0;}if(walking){const speed=(run?7:4)*dt;const dir=Math.atan2(dx,dy)+camYaw;vel.set(Math.sin(dir)*speed,0,Math.cos(dir)*speed);pos.add(vel);yaw=dir;if(playerFollowCamera){playerFacingYaw=yaw}else{playerFacingYaw+=Math.atan2(Math.sin(yaw-playerFacingYaw),Math.cos(yaw-playerFacingYaw))*Math.min(1,dt*2)}player.position.copy(pos);player.position.y=jumpY;player.rotation.y=playerFacingYaw}pos.x=Math.max(-150,Math.min(150,pos.x));pos.z=Math.max(-150,Math.min(150,pos.z));player.position.copy(pos);player.position.y=jumpY}
 if(walking&&!inCar){anim+=dt*(run?12:8);const swing=Math.sin(anim)*.58;const ud=player.userData;ud.legL.rotation.x=swing;ud.legR.rotation.x=-swing;ud.armL.rotation.x=-swing*.7;ud.armR.rotation.x=swing*.7}else if(!inCar){const ud=player.userData;ud.legL.rotation.x*=.82;ud.legR.rotation.x*=.82;ud.armL.rotation.x*=.82;ud.armR.rotation.x*=.82}
 const focus=target.clone();focus.y+=(inCar?1.2:2.2);const dist=inCar?9:6.5;camera.position.set(focus.x-Math.sin(camYaw)*dist*Math.cos(camPitch),focus.y+dist*Math.sin(camPitch)+1,focus.z-Math.cos(camYaw)*dist*Math.cos(camPitch));camera.lookAt(focus);renderer.render(scene,camera)}
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});

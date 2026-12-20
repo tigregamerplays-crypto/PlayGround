@@ -20,6 +20,7 @@
 <div id="hud"><div class="top"><div class="brand">URBAN <b>VICE</b></div><div class="cash">$ 00478320</div></div><div class="gamepad-status" id="gamepadStatus">Controle: não conectado</div><div class="wanted">★ <span>☆☆☆</span></div><div class="minimap"><div class="mapinner"></div><div class="arrow"></div></div><div id="help">Controle: analógico esquerdo — mover/dirigir<br>Analógico direito — câmera<br>A / ✕ — correr · X / □ — pular<br>Y / △ — entrar/sair · RT acelera · LT freia<br>Cruceta — mover · View/Select — câmera · Menu/Start — pausa<br>Teclado: WASD · Shift · Espaço · E</div><div class="speed" id="speed"></div><div id="prompt">Pressione E para entrar no carro</div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {GLTFLoader} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aaeb9);scene.fog=new THREE.FogExp2(0x9aaeb9,.0038);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,500);camera.position.set(0,12,30);camera.lookAt(0,0,0);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;document.body.prepend(renderer.domElement);function requestImmersive(){const full=document.documentElement.requestFullscreen?.();full?.catch(()=>{});const lock=screen.orientation?.lock?.('landscape');lock?.catch(()=>{});}addEventListener('pointerdown',requestImmersive,{once:true});addEventListener('keydown',requestImmersive,{once:true});addEventListener('gamepadconnected',requestImmersive,{once:true});
@@ -54,17 +55,40 @@ const hairTop=new THREE.Mesh(new THREE.BoxGeometry(.76,.16,.72),hair);hairTop.po
 function arm(side){const a=new THREE.Group();const upper=new THREE.Mesh(new THREE.BoxGeometry(.25,.68,.28),shirt);upper.position.y=-.34;upper.castShadow=true;a.add(upper);const hand=new THREE.Mesh(new THREE.BoxGeometry(.28,.28,.28),skin);hand.position.y=-.86;hand.castShadow=true;a.add(hand);a.position.set(side*.58,2.72,0);a.rotation.z=side*.04;g.add(a);return a}
 const armL=arm(-1),armR=arm(1);function leg(side){const l=new THREE.Group();const thigh=new THREE.Mesh(new THREE.BoxGeometry(.34,.72,.36),pants);thigh.position.y=-.42;thigh.castShadow=true;l.add(thigh);const shin=new THREE.Mesh(new THREE.BoxGeometry(.32,.66,.34),pants);shin.position.y=-1.10;shin.castShadow=true;l.add(shin);l.position.set(side*.24,1.76,0);g.add(l);return l}const legL=leg(-1),legR=leg(1);g.userData={armL,armR,legL,legR};g.rotation.y=0;return g}
 const player=makePerson();scene.add(player);let pos=new THREE.Vector3(0,0,15),vel=new THREE.Vector3(),yaw=0,walking=false,run=false,inCar=false,jumpY=0,jumpVelocity=0,lastJump=false;
-// conventional blocky city car with painted body and non-emissive details
-function makeCar(color=0x53616b){const c=new THREE.Group();const paint=mat(color,.48);const glass=mat(0x253642,.22);const bumper=mat(0x34383b,.72);const rubber=mat(0x171819,.88);const rimMat=mat(0x9a9da0,.35);
-const body=new THREE.Mesh(new THREE.BoxGeometry(2.12,.72,4.35),paint);body.position.y=.78;body.castShadow=true;c.add(body);
-const bump=new THREE.Mesh(new THREE.BoxGeometry(2.16,.24,4.48),bumper);bump.position.y=.48;bump.castShadow=true;c.add(bump);
-const cabin=new THREE.Mesh(new THREE.BoxGeometry(1.70,.72,2.05),paint);cabin.position.set(0,1.36,-.12);cabin.castShadow=true;c.add(cabin);
-const doors=[];for(let side of [-1,1]){const door=new THREE.Group();door.position.set(side*.94,1.05,-1.08);door.userData.side=side;c.add(door);const panel=new THREE.Mesh(new THREE.BoxGeometry(.09,.62,1.30),paint);panel.position.set(side*.12,-.06,.65);panel.castShadow=true;door.add(panel);const window=new THREE.Mesh(new THREE.BoxGeometry(.045,.38,.72),glass);window.position.set(side*.13,.22,.64);door.add(window);const handle=new THREE.Mesh(new THREE.BoxGeometry(.05,.055,.22),rimMat);handle.position.set(side*.18,.04,.57);door.add(handle);doors.push(door);const rear=new THREE.Mesh(new THREE.BoxGeometry(.025,.43,.52),glass);rear.position.set(side*.86,1.36,.62);c.add(rear)}
-const windshield=new THREE.Mesh(new THREE.PlaneGeometry(1.52,.58),glass);windshield.position.set(0,1.42,-1.12);windshield.rotation.x=-.55;c.add(windshield);const backglass=new THREE.Mesh(new THREE.PlaneGeometry(1.52,.50),glass);backglass.position.set(0,1.42,.82);backglass.rotation.x=.48;c.add(backglass);
-const wheels=[];for(let sx of [-1.05,1.05])for(let sz of [-1.35,1.35]){const pivot=new THREE.Group();pivot.position.set(sx,.43,sz);c.add(pivot);const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.32,16),rubber);wheel.rotation.z=Math.PI/2;wheel.castShadow=true;pivot.add(wheel);const rim=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.33,12),rimMat);rim.rotation.z=Math.PI/2;pivot.add(rim);wheels.push({pivot,wheel,front:sz<0})}
-for(let sx of [-.72,.72]){const light=new THREE.Mesh(new THREE.BoxGeometry(.42,.18,.055),mat(0xe5dfc2,.4));light.position.set(sx,.86,-2.63);c.add(light);const tail=new THREE.Mesh(new THREE.BoxGeometry(.38,.16,.055),mat(0x8e2924,.5));tail.position.set(sx,.78,2.19);c.add(tail)}
-c.userData.speed=0;c.userData.steer=0;c.userData.wheels=wheels;c.userData.doors=doors;return c}
-const car=makeCar();car.position.set(3,0,13);car.rotation.y=Math.PI;scene.add(car);
+// The player's car uses the supplied GLB model.
+const car=new THREE.Group();
+car.position.set(3,0,13);car.rotation.y=Math.PI;
+scene.add(car);
+const wheels=[];const doors=[];
+car.userData.speed=0;car.userData.steer=0;car.userData.wheels=wheels;car.userData.doors=doors;
+const gltfLoader=new GLTFLoader();
+gltfLoader.load('./assets/models/player-car.glb',(gltf)=>{
+ const model=gltf.scene;
+ model.updateMatrixWorld(true);
+ model.traverse(object=>{if(object.isMesh){object.castShadow=true;object.receiveShadow=true}});
+ const bounds=new THREE.Box3().setFromObject(model);
+ const size=new THREE.Vector3();bounds.getSize(size);
+ const center=new THREE.Vector3();bounds.getCenter(center);
+ const targetWidth=2.12,targetLength=4.35,targetHeight=1.55;
+ const scale=Math.min(targetWidth/size.x,targetLength/size.z,targetHeight/size.y);
+ model.position.sub(center).multiplyScalar(scale);
+ model.scale.setScalar(scale);
+ model.rotation.y=Math.PI/2;
+ car.add(model);
+ // The GLB contains one static mesh, so add compact visual door groups for
+ // the existing entrance animation without altering the original body.
+ const rubber=mat(0x171819,.88),rimMat=mat(0x9a9da0,.35);
+ for(let side of [-1,1]){
+  const door=new THREE.Group();door.position.set(side*1.05,.95,-.45);door.userData.side=side;car.add(door);
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(.025,.52,1.05),mat(0xffffff,.25));panel.visible=false;door.add(panel);doors.push(door);
+ }
+ for(let sx of [-1.05,1.05])for(let sz of [-1.35,1.35]){
+  const pivot=new THREE.Group();pivot.position.set(sx,.43,sz);car.add(pivot);
+  const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.32,16),rubber);wheel.rotation.z=Math.PI/2;wheel.visible=false;wheel.castShadow=true;pivot.add(wheel);
+  const rim=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.33,12),rimMat);rim.rotation.z=Math.PI/2;rim.visible=false;pivot.add(rim);
+  wheels.push({pivot,wheel,front:sz<0});
+ }
+},undefined,(error)=>console.error('Não foi possível carregar o carro:',error));
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')toggleCar()});addEventListener('keyup',e=>keys[e.code]=false);
 let mouseDown=false,mouseX=0,mouseY=0,camYaw=Math.PI,camPitch=.32;let playerFollowCamera=false,playerFacingYaw=0;addEventListener('mousedown',()=>mouseDown=true);addEventListener('mouseup',()=>mouseDown=false);addEventListener('mousemove',e=>{if(mouseDown){camYaw-=e.movementX*.003;camPitch=Math.max(.08,Math.min(.85,camPitch+e.movementY*.002))}});
 

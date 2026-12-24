@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Contrato // Quartier Noir</title>
+<style>
+*{box-sizing:border-box}html,body,#game{width:100%;height:100%;margin:0;overflow:hidden;background:#101313;font-family:Inter,Arial,sans-serif}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;color:#e8ede8;text-shadow:0 2px 10px #000} 
+.topbar{position:absolute;top:22px;left:28px;right:28px;display:flex;justify-content:space-between;align-items:flex-start}
+.brand{font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:#aab2a9}.brand b{display:block;color:#dce3dc;font-size:14px;letter-spacing:.22em;margin-top:5px}
+.status{display:flex;gap:22px;text-align:right}.status div{font-size:9px;text-transform:uppercase;letter-spacing:.18em;color:#9da69d}.status b{display:block;font-size:18px;color:#fff;margin-top:3px}
+#objective{position:absolute;left:28px;bottom:72px;width:310px;border-left:2px solid #a9c181;padding:10px 14px;background:linear-gradient(90deg,rgba(7,10,9,.72),transparent)}
+#objective small{display:block;font-size:9px;letter-spacing:.22em;color:#a9c181;text-transform:uppercase;margin-bottom:5px}#objective span{font-size:14px;letter-spacing:.02em}
+#alert{position:absolute;left:50%;top:86px;transform:translateX(-50%);font-size:11px;letter-spacing:.25em;text-transform:uppercase;color:#fff;background:rgba(150,25,25,.78);padding:9px 16px;opacity:0;transition:.25s}#alert.on{opacity:1}
+#stealth{position:absolute;right:28px;bottom:72px;text-align:right;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#aeb7af}#stealth i{display:block;width:92px;height:3px;background:rgba(255,255,255,.18);margin:8px 0 0 auto}#stealth i:before{content:"";display:block;width:var(--noise,0%);height:100%;background:#d4c17b;transition:.2s}
+#cross{position:absolute;left:50%;top:50%;width:5px;height:5px;border:1px solid rgba(255,255,255,.8);border-radius:50%;transform:translate(-50%,-50%)}
+#start,#end{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(90deg,rgba(6,10,9,.92),rgba(10,14,13,.72));pointer-events:auto;cursor:pointer} 
+#start.hide,#end.hide{display:none}.panel{width:min(520px,86vw);border-top:1px solid rgba(190,205,184,.45);border-bottom:1px solid rgba(190,205,184,.25);padding:34px 38px}.eyebrow{color:#adbd96;font-size:10px;letter-spacing:.38em;text-transform:uppercase}.panel h1{font-family:Georgia,serif;font-weight:normal;font-size:48px;letter-spacing:.02em;margin:12px 0 8px}.panel p{color:#adb5ad;font-size:13px;line-height:1.7}.controls{display:flex;gap:26px;margin:24px 0;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#dfe5df}.controls b{display:inline-grid;place-items:center;width:26px;height:26px;border:1px solid #72806f;margin-right:7px}.button{display:inline-block;margin-top:8px;border:1px solid #aabd92;padding:12px 18px;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#fff;background:rgba(141,164,116,.12)}
+#mobile{display:none;position:absolute;inset:0}.stick{position:absolute;left:18px;bottom:24px;width:118px;height:118px;border-radius:50%;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.12)}.stick b{position:absolute;width:46px;height:46px;border-radius:50%;left:36px;top:36px;background:rgba(220,230,218,.18)}.act{position:absolute;right:22px;bottom:36px;width:66px;height:66px;border:1px solid rgba(255,255,255,.22);border-radius:50%;color:#fff;text-align:center;padding-top:24px;font-size:9px;letter-spacing:.12em;background:rgba(0,0,0,.18)}
+@media(max-width:800px),(pointer:coarse){#mobile{display:block}.topbar{top:14px;left:16px;right:16px}.status{gap:10px}.status div:first-child{display:none}#objective{left:14px;bottom:148px;width:260px}#stealth{right:14px;bottom:150px}.panel h1{font-size:38px}.controls{flex-wrap:wrap;gap:10px}}
+</style>
+</head><body>
+<div id="game"></div><div id="hud"><div class="topbar"><div class="brand">Contratante / 07<b>QUARTIER NOIR</b></div><div class="status"><div>Tempo<b id="time">00:00</b></div><div>Disfarce<b id="rank">SATISFATÓRIO</b></div></div></div><div id="objective"><small>Objetivo ativo</small><span id="objtext">Localize o alvo no salão</span></div><div id="alert">Suspeita detectada</div><div id="cross"></div><div id="stealth">Camuflagem <i id="noise"></i></div><div id="mobile"><div class="stick" id="stick"><b id="knob"></b></div><div class="act" id="action">AÇÃO</div></div><div id="start"><div class="panel"><div class="eyebrow">Contrato nº 1047 — Lyon</div><h1>O último convidado</h1><p>Infiltre a recepção privada, aproxime-se do alvo sem ser detectado e confirme o contrato.</p><div class="controls"><span><b>WASD</b>Mover</span><span><b>↗</b>Mirar</span><span><b>E</b>Ação</span></div><div class="button">Iniciar missão</div></div></div><div id="end" class="hide"><div class="panel"><div class="eyebrow">Contrato encerrado</div><h1 id="endtitle">Missão concluída</h1><p id="endtext">O alvo foi neutralizado. A identidade permaneceu intacta.</p><div class="button">Reiniciar</div></div></div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const box=document.getElementById('game'), scene=new THREE.Scene();scene.background=new THREE.Color(0x9aa39a);scene.fog=new THREE.Fog(0x9aa39a,18,48);
+const cam=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,100);cam.position.set(0,2,10);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;box.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdce5d5,0x4b5147,1.7));const sun=new THREE.DirectionalLight(0xffe7c2,2.4);sun.position.set(-12,20,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=sun.shadow.camera.bottom=-20;sun.shadow.camera.right=sun.shadow.camera.top=20;scene.add(sun);
+const mat=(c,r=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(34,34),mat(0x2d332f,.9));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+// building shell
+function wall(x,z,w,d,h=5,c=0x5d625d){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,.85));m.position.set(x,h/2,z);m.castShadow=m.receiveShadow=true;scene.add(m);return m}
+wall(0,-13,34,1,5,0x242a27);wall(-17,0,1,26,5,0x242a27);wall(17,0,1,26,5,0x242a27);wall(0,13,34,1,5,0x242a27);
+// facade details and warm windows
+for(let i=-12;i<=12;i+=4){wall(i,-12.35,2.8,.25,2.7,0x74796f)}
+for(let i=-14;i<=14;i+=7){const w=new THREE.Mesh(new THREE.BoxGeometry(3.8,.12,4),mat(0x3d493f,.4));w.position.set(i,.04,5+(i%14)/7);w.receiveShadow=true;scene.add(w)}
+// central reception structure
+wall(-5,0,1,.35,3.4,0x171b19);wall(5,0,1,.35,3.4,0x171b19);wall(0,-1,10,.45,3.4,0x171b19);
+for(let i=-4;i<=4;i+=2){wall(i,-.95,.12,.12,3.5,0xb9a36e)}
+// furniture
+function boxMesh(x,z,w,d,h,c){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c,.75));m.position.set(x,h/2,z);m.castShadow=m.receiveShadow=true;scene.add(m);return m}
+[[-10,-7,4,2],[-10,-3,4,1.7],[9,-8,5,2],[9,-4,5,1.8],[10,6,4,2],[ -10,7,4,2],[-4,9,3,1.8],[4,9,3,1.8]].forEach(v=>boxMesh(v[0],v[1],v[2],v[3],.55,0x303531));
+for(let i=0;i<18;i++){const x=(i%6-2.5)*4,z=Math.floor(i/6)*5-7; if(Math.abs(x)<3&&Math.abs(z)<3)continue; boxMesh(x,z,1.25,.25,.7,0x5a604f);}
+// foliage
+for(let i=0;i<12;i++){const p=new THREE.Mesh(new THREE.ConeGeometry(.7,2.2,8),mat(i%2?0x394938:0x465744,.9));p.position.set((i%6-2.5)*5,1.1,(i<6?-10:10));p.castShadow=true;scene.add(p)}
+// lamps
+for(const x of [-14,-7,7,14]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.08,.12,3,8),mat(0x242825));l.position.set(x,1.5,0);l.castShadow=true;scene.add(l);const bulb=new THREE.PointLight(0xffc879,8,7);bulb.position.set(x,3,0);scene.add(bulb)}
+// player
+const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,1.1,4,8),mat(0x171919));body.position.y=1.05;body.castShadow=true;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.35,12,8),mat(0x9b8068));head.position.y=1.95;head.castShadow=true;player.add(head);scene.add(player);player.position.set(0,0,10);
+// target
+function person(color){const g=new THREE.Group();const b=new THREE.Mesh(new THREE.CapsuleGeometry(.38,1.05,4,8),mat(color));b.position.y=1.05;b.castShadow=true;g.add(b);const h=new THREE.Mesh(new THREE.SphereGeometry(.33,12,8),mat(0x8f735f));h.position.y=1.92;h.castShadow=true;g.add(h);scene.add(g);return g}
+const target=person(0x8b4a32);target.position.set(-12,-8,0);target.userData={name:'ALVO'};
+const guards=[person(0x303936),person(0x303936),person(0x303936)];guards[0].position.set(7,0,4);guards[1].position.set(-7,0,-7);guards[2].position.set(12,0,-10);
+let yaw=0,pitch=0,started=false,ended=false,detect=0,actionCooldown=0,startTime=0;const keys={};
+const isPoint=(x,z,r=1)=>{if(Math.abs(x)>15.5||Math.abs(z)>12.5)return false; if(Math.abs(z+1)<.7&&Math.abs(x)<5.5)return false; return true};
+addEventListener('keydown',e=>{keys[e.key.toLower=uLowerCase()]=true;if(e.key==='e'||e.key==='E')act()});addEventListener('keyup',e=>keys[e.key.toLower=uLowerCase()]=false);
+let drag=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{drag=true;lastX=e.clientX;lastY=e.clientY;if(e.pointerType==='touch')renderer.domElement.setPointerCapture(e.pointerId)});addEventListener('pointermove',e=>{if(drag){yaw-= (e.clientX-lastX)*.004;pitch-= (e.clientY-lastY)*.003;pitch=Math.max(-.55,Math.min(.55,pitch));lastX=e.clientX;lastY=e.clientY}});addEventListener('pointerup',()=>drag=false);
+// mobile stick
+let joy={x:0,y:0};const stick=document.getElementById('stick'),knob=document.getElementById('knob');let joyOn=false;stick.addEventListener('pointerdown',e=>{joyOn=true;stick.setPointerCapture(e.pointerId)});stick.addEventListener('pointermove',e=>{if(!joyOn)return;const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),q=Math.min(40,Math.hypot(dx,dy)),a=Math.atan2(dy,dx);joy.x=Math.cos(a)*q/40;joy.y=Math.sin(a)*q/40;knob.style.transform=`translate(${joy.x*36}px,${joy.y*36}px)`});stick.addEventListener('pointerup',()=>{joyOn=false;joy.x=joy.y=0;knob.style.transform='' });document.getElementById('action').addEventListener('pointerdown',e=>{e.prevent=e.preventDefault?e.preventDefault():e.prevent;act()});
+function act(){if(!started||ended||actionCooldown>0)return;actionCooldown=1;const d=player.position.distanceTo(target.position);if(d<2.2){finish(true)}else{const nearest=guards.reduce((n,g)=>Math.min(n,player.position.distanceTo(g.position)),99);if(nearest<1.8)detect=Math.min(100,detect+35)}}
+function finish(win){ended=true;document.getElementById('end').classList.remove('hide');document.getElementById('endtitle').textContent=win?'Missão concluída':'Contrato comprometido';document.getElementById('endtext').textContent=win?'O alvo foi neutralizado. A identidade permaneceu intacta.':'Você foi detectado. Saia do local e tente novamente.'}
+document.getElementById('start').addEventListener('click',()=>{document.getElementById('start').classList.add('hide');started=true;startTime=performance.now();renderer.domElement.requestPointerLock&&renderer.domElement.requestPointerLock()});document.getElementById('end').addEventListener('click',()=>location.reload());
+const clock=new THREE.Clock();let elapsed=0;
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(started&&!ended){elapsed+=dt;const sec=Math.floor(elapsed);document.getElementById('time').textContent=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');actionCooldown=Math.max(0,actionCooldown-dt);
+let fx=0,fz=0;if(keys['w'])fz-=1;if(keys['s'])fz+=1;if(keys['a'])fx-=1;if(keys['d'])fx+=1;if(joy.y<-.15||joy.y>.15||joy.x) {fx+=joy.x;fz+=joy.y};const len=Math.hypot(fx,fz);if(len){fx/=len;fz/=len;const s=dt*(keys['shift']?4.2:2.8);const nx=player.position.x+(-Math.sin(yaw)*fz+Math.cos(yaw)*fx)*s,nz=player.position.z+(-Math.cos(yaw)*fz-Math.sin(yaw)*fx)*s;if(isPoint(nx,nz))player.position.x=nx;if(isPoint(player.position.x,nz))player.position.z=nz}
+player.rotation.y=yaw;cam.position.lerp(new THREE.Vector3(player.position.x,2.15,player.position.z),.18);cam.rotation.set(pitch,yaw,0,'YXZ');
+let nearest=99;guards.forEach((g,i)=>{const base=[[-12,4],[12,-7],[-7,-8]][i];const t=elapsed*.32+i*2;g.position.x=base[0]+Math.sin(t)*3;g.position.z=base[1]+Math.cos(t*.8)*2;g.rotation.y=elapsed*.32+i*2+Math.PI*.5;nearest=Math.min(nearest,player.position.distanceTo(g.position));});
+// target is marked only in close range; cone of vision
+const d=player.position.distanceTo(target.position);document.getElementById('objtext').textContent=d<5?'Aproxime-se e confirme o contrato':'Localize o alvo no salão';
+let seen=nearest<5.2;if(seen)detect=Math.min(100,detect+dt*18);else detect=Math.max(0,detect-dt*8);document.getElementById('noise').style.setProperty('--noise',detect+'%');document.getElementById('alert').classList.toggle('on',detect>18);document.getElementById('rank').textContent=detect>70?'EXPOSTO':detect>18?'SUSPEITO':'SATISFATÓRIO';if(detect>=100)finish(false)}
+renderer.render(scene,cam)}animate();
+</script></body></html>

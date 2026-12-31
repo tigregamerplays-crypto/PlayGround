@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>Skyrunner — Jato Livre</title>
+  <style>
+    *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#5d91b2;font-family:Inter,Segoe UI,Arial,sans-serif;color:white}
+    canvas{display:block}.hud{position:fixed;inset:0;pointer-events:none}.topbar{position:absolute;left:18px;right:18px;top:16px;display:flex;justify-content:space-between;align-items:flex-start}
+    .brand{font-weight:900;font-size:14px;letter-spacing:3px;text-shadow:0 2px 10px #0008}.mode{margin-top:7px;font-size:11px;color:#eaf7ff;letter-spacing:1px}.stats{display:flex;gap:8px}.chip{background:#071820ad;border:1px solid #ffffff22;backdrop-filter:blur(8px);border-radius:10px;padding:8px 11px;font-size:12px;font-weight:700;text-align:right}.chip span{display:block;color:#91dffc;font-size:9px;text-transform:uppercase;letter-spacing:1.4px}
+    .crosshair{position:absolute;left:50%;top:50%;width:18px;height:18px;transform:translate(-50%,-50%);opacity:.8}.crosshair:before,.crosshair:after{content:"";position:absolute;background:#fff;border-radius:2px;box-shadow:0 1px 4px #000}.crosshair:before{width:18px;height:2px;top:8px}.crosshair:after{height:18px;width:2px;left:8px}
+    .reticle{position:absolute;width:50px;height:50px;left:50%;top:50%;border:1px solid #bfeaff55;border-radius:50%;transform:translate(-50%,-50%)}
+    .prompt{position:absolute;left:50%;bottom:86px;transform:translateX(-50%);background:#06151ddd;border:1px solid #fff2;border-radius:12px;padding:11px 16px;font-size:13px;text-align:center;opacity:0;transition:.2s}.prompt.show{opacity:1}.prompt b{color:#74d8ff}
+    .controls{position:absolute;left:18px;bottom:18px;background:#071820a8;border:1px solid #ffffff22;backdrop-filter:blur(8px);border-radius:12px;padding:9px 12px;font-size:10px;line-height:1.8;color:#d4ecf4}.controls b{color:#fff}
+    .touch{display:none}.enterBtn{pointer-events:auto;border:0;color:white;background:#0a718f;border:1px solid #71d9f4;border-radius:12px;padding:12px 16px;font-weight:800;font-size:13px}
+    .speedLine{position:absolute;left:50%;top:50%;width:190px;height:190px;transform:translate(-50%,-50%);border-radius:50%;border:1px dashed #ffffff12}
+    .loading{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#64a4c9,#bfe2ea);z-index:20;transition:.6s}.loading.done{opacity:0;pointer-events:none}.loadcard{text-align:center;text-shadow:0 2px 12px #254760}.loadcard h1{margin:0;font-size:36px;letter-spacing:5px}.loadcard p{font-size:12px;letter-spacing:2px}
+    @media(max-width:700px){.controls{display:none}.touch{display:block}.touch .stick{position:absolute;left:18px;bottom:20px;width:118px;height:118px;border:1px solid #ffffff55;border-radius:50%;background:#07182044}.touch .stick:after{content:"";position:absolute;width:46px;height:46px;border-radius:50%;left:36px;top:36px;background:#fff5;border:1px solid #fff9}.touch .act{position:absolute;right:18px;bottom:28px}.touch button{pointer-events:auto;width:68px;height:68px;border-radius:50%;border:1px solid #fff7;background:#07182088;color:white;font-weight:900}.touch .run{position:absolute;right:92px;bottom:18px;width:58px;height:58px}.chip:nth-child(2){display:none}.topbar{left:12px;right:12px}.prompt{bottom:160px}}
+  </style>
+</head>
+<body>
+<div class="loading" id="loading"><div class="loadcard"><h1>SKYRUNNER</h1><p>PREPARANDO O JATO</p></div></div>
+<div class="hud">
+  <div class="topbar"><div><div class="brand">SKYRUNNER</div><div class="mode" id="mode">A PÉ · BASE COSTEIRA</div></div><div class="stats"><div class="chip"><span>Velocidade</span><b id="speed">0</b> km/h</div><div class="chip"><span>Altitude</span><b id="alt">3</b> m</div></div></div>
+  <div class="reticle" id="reticle"></div><div class="crosshair" id="crosshair"></div><div class="speedLine" id="speedLine"></div>
+  <div class="prompt" id="prompt"><b>ENTER</b> — entrar no jato</div>
+  <div class="controls"><b>WASD</b> Mover &nbsp; <b>SHIFT</b> Correr<br><b>V</b> Entrar/Sair &nbsp; <b>Q/E</b> Inclinar &nbsp; <b>C</b> Câmera</div>
+  <div class="touch"><div class="stick" id="stick"></div><button class="run" id="run">RUN</button><div class="act"><button id="action">AÇÃO</button></div></div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x75add0); scene.fog=new THREE.FogExp2(0x75add0,.0008);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,6000); const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.prepend(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xbfe8ff,0x50613c,2.1));const sun=new THREE.DirectionalLight(0xfff1d2,3);sun.position.set(-500,900,300);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-800;sun.shadow.camera.right=800;sun.shadow.camera.top=800;sun.shadow.camera.bottom=-800;scene.add(sun);
+const water=new THREE.Mesh(new THREE.PlaneGeometry(7000,7000),new THREE.MeshStandardMaterial({color:0x236e8f,roughness:.22,metalness:.12,transparent:true,opacity:.92}));water.rotation.x=-Math.PI/2;water.position.y=-1.5;scene.add(water);
+const land=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000),new THREE.MeshStandardMaterial({color:0x65764a,roughness:.9}));land.rotation.x=-Math.PI/2;land.position.set(-1400,-.2,-300);scene.add(land);
+// runway
+for(let i=-5;i<=5;i++){const r=new THREE.Mesh(new THREE.PlaneGeometry(42,220),new THREE.MeshStandardMaterial({color:i%2?0x3b4141:0x414747,roughness:.95}));r.rotation.x=-Math.PI/2;r.position.set(i*39,-.05,-900);scene.add(r)}
+const runway=new THREE.Mesh(new THREE.PlaneGeometry(460,1600),new THREE.MeshStandardMaterial({color:0x343939,roughness:.92}));runway.rotation.x=-Math.PI/2;runway.position.set(0,0,-700);scene.add(runway);
+for(let i=0;i<18;i++){const mark=new THREE.Mesh(new THREE.PlaneGeometry(18,70),new THREE.MeshBasicMaterial({color:0xdde5dc}));mark.rotation.x=-Math.PI/2;mark.position.set(0,.03,-100-i*100);scene.add(mark)}
+// Hangar and buildings
+function box(w,h,d,c,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,roughness:.75}));m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;scene.add(m);return m}
+box(220,65,150,0x87918a,-420,32,-80);box(170,45,110,0xa69f8d,-410,22,-260);box(90,55,80,0xb9b0a0,-580,27,-250);
+for(let i=0;i<12;i++){const h=20+Math.random()*20;box(35,h,35,0x6a7568,-100-i*35,h/2,-110-Math.sin(i)*180)}
+// trees
+const trunkMat=new THREE.MeshStandardMaterial({color:0x5a3d27,roughness:1});const leafMat=new THREE.MeshStandardMaterial({color:0x355a32,roughness:1});
+for(let i=0;i<90;i++){const x=-900-Math.random()*1000,z=-950+Math.random()*1600;const tr=new THREE.Mesh(new THREE.CylinderGeometry(2,3,12,7),trunkMat);tr.position.set(x,5,z);const crown=new THREE.Mesh(new THREE.ConeGeometry(15,45,8),leafMat);crown.position.set(x,28,z);crown.castShadow=true;tr.castShadow=true;scene.add(tr,crown)}
+// clouds
+for(let i=0;i<18;i++){const g=new THREE.Group();for(let j=0;j<5;j++){const c=new THREE.Mesh(new THREE.SphereGeometry(35+Math.random()*30,12,8),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.65}));c.position.set(j*35,Math.random()*12,Math.random()*20);g.add(c)}g.position.set(-1500+i*220,700+Math.random()*180,-1000-Math.random()*2200);scene.add(g)}
+// detailed jet
+const jet=new THREE.Group();scene.add(jet);
+function mesh(g,c,metal=.3){const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:c,roughness:.38,metalness:metal});m.castShadow=m.receiveShadow=true;jet.add(m);return m}
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(11,88,8,16),new THREE.MeshStandardMaterial({color:0xd9dde0,roughness:.28,metalness:.45}));body.rotation.x=Math.PI/2;body.scale.set(1,1,1.05);body.position.y=12;body.castShadow=true;jet.add(body);
+// nose/cockpit
+const nose=new THREE.Mesh(new THREE.ConeGeometry(10.5,32,16),new THREE.MeshStandardMaterial({color:0xcbd2d5,roughness:.3,metalness:.5}));nose.rotation.x=-Math.PI/2;nose.position.set(0,12,-61);nose.castShadow=true;jet.add(nose);
+const canopy=new THREE.Mesh(new THREE.SphereGeometry(10,20,10,0,Math.PI*2,0,Math.PI*.55),new THREE.MeshStandardMaterial({color:0x102b37,roughness:.12,metalness:.75,transparent:true,opacity:.9});canopy.scale.set(1.05,.65,1.45);canopy.position.set(0,21,-30);canopy.rotation.x=-.1;canopy.castShadow=true;jet.add(canopy);
+// wings
+function wing(side){const shape=new THREE.Shape();shape.moveTo(0,0);shape.lineTo(side*95,-18);shape.lineTo(side*68,-58);shape.lineTo(side*10,-43);shape.closePath();const g=new THREE.ExtrudeGeometry(shape,{depth:3,bevelEnabled:false});g.rotateX(Math.PI/2);const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xb9c1c4,roughness:.35,metalness:.5}));m.position.set(side*1,12,0);m.castShadow=true;jet.add(m)}wing(1);wing(-1);
+// tail
+const tailShape=new THREE.Shape();tailShape.moveTo(0,0);tailShape.lineTo(18,-8);tailShape.lineTo(14,-38);tailShape.lineTo(0,-32);tailShape.closePath();for(const s of [1,-1]){const g=new THREE.ExtrudeGeometry(tailShape,{depth:2,bevelEnabled:false});g.rotateX(Math.PI/2);const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0xbac3c6,roughness:.35,metalness:.5}));m.position.set(s*1,12,-35);m.scale.x=s;m.castShadow=true;jet.add(m)}
+const fin=new THREE.Mesh(new THREE.ConeGeometry(17,45,3),new THREE.MeshStandardMaterial({color:0xc8ced0,roughness:.35,metalness:.5}));fin.rotation.z=Math.PI/2;fin.scale.set(.7,1,.16);fin.position.set(0,31,25);fin.castShadow=true;jet.add(fin);
+// engines and intakes
+for(const x of [-9,9]){const eng=new THREE.Mesh(new THREE.CylinderGeometry(5,7,38,12),new THREE.MeshStandardMaterial({color:0x89969b,roughness:.35,metalness:.7}));eng.rotation.x=Math.PI/2;eng.position.set(x,8,38);jet.add(eng);const cap=new THREE.Mesh(new THREE.CircleGeometry(5.5,12),new THREE.MeshBasicMaterial({color:0x11191b}));cap.rotation.y=Math.PI;cap.position.set(x,8,57);jet.add(cap)}
+// red accents
+for(const s of [-1,1]){boxJet(-2,4,38,s)}
+function boxJet(w,h,d,s){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:0x9b2b28,roughness:.5,metalness:.2}));m.position.set(s*12,10,-20);m.rotation.z=.08*s;m.castShadow=true;jet.add(m)}
+// player
+const player=new THREE.Group();const legs=meshManPart(4,14,4,0x1d2b35,0,7,0);const torso=meshManPart(9,16,5,0x31566d,0,22,0);const head=meshManPart(5,5,5,0xc49a78,0,34,0);scene.add(player);player.position.set(-35,0,-60);function meshManPart(w,h,d,c,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:c,roughness:.7}));m.position.set(x,y,z);m.castShadow=true;player.add(m);return m}
+let piloting=false,keys={},yaw=0,pitch=0,jetSpeed=0,walkSpeed=0,third=true,run=false;
+jet.position.set(-35,10,-60);jet.rotation.y=Math.PI;
+function enterJet(){piloting=!piloting;if(piloting){player.visible=false;jetSpeed=18;document.getElementById('mode').textContent='JATO · MODO PILOTO'}else{player.visible=true;const p=jet.position.clone().add(new THREE.Vector3(28,0,0));p.y=0;player.position.copy(p);jetSpeed=0;document.getElementById('mode').textContent='A PÉ · BASE COSTEIRA'}document.getElementById('prompt').classList.remove('show')}
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyV')enterJet();if(e.code==='KeyC')third=!third;if(e.code==='ShiftLeft'||e.code==='ShiftRight')run=true});addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='ShiftLeft'||e.code==='ShiftRight')run=false});
+addEventListener('mousemove',e=>{if(document.pointerLockElement===document.body){yaw-=e.movementX*.002;pitch-=e.movementY*.0017;pitch=Math.max(-1.2,Math.min(1.2,pitch)}});
+renderer.domElement.addEventListener('click',()=>{if(piloting)document.body.requestPointerLock()});
+// touch controls
+let touchMove={x:0,y:0};const stick=document.getElementById('stick');stick.addEventListener('touchmove',e=>{const r=stick.getBoundingClientRect(),t=e.touches[0];touchMove.x=(t.clientX-(r.left+r.width/2))/(r.width/2);touchMove.y=(t.clientY-(r.top+r.height/2))/(r.height/2)});stick.addEventListener('touchend',()=>touchMove={x:0,y:0});document.getElementById('action').onclick=enterJet;document.getElementById('run').ontouchstart=()=>run=true;document.getElementById('run').ontouchend=()=>run=false;
+let clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.033);const t=clock.elapsedTime;
+water.material.opacity=.92+Math.sin(t*1.2)*.03;
+if(piloting){
+ const targetPitch=(keys.KeyW?-0.25:0)+(keys.KeyS?.25:0)+touchMove.y*.25;pitch+=((targetPitch)-pitch)*dt*1.5;if(keys.KeyQ)yaw+=dt*.55;if(keys.KeyE)yaw-=dt*.55;if(keys.KeyA)yaw+=dt*.38;if(keys.KeyD)yaw-=dt*.38;
+ if(keys.Space)jetSpeed+=25*dt;if(keys.KeyX)jetSpeed-=18*dt;jetSpeed+=((keys.KeyShiftLeft?42:0)-jetSpeed*.025)*dt;jetSpeed=Math.max(8,Math.min(170,jetSpeed));
+ jet.rotation.y=yaw;jet.rotation.z+=( (keys.KeyA||touchMove.x<-.2)?-.5:(keys.KeyD||touchMove.x>.2)?.5:0)-jet.rotation.z)*dt*2;jet.rotation.x=pitch;
+ const forward=new THREE.Vector3(0,0,-1).applyQuaternion(jet.quaternion);jet.position.addScaledVector(forward,jetSpeed*dt);jet.position.y=Math.max(3,Math.min(850,jet.position.y));
+ if(jet.position.length()>3000){jet.position.x*=.5;jet.position.z*=.5}
+ document.getElementById('speed').textContent=Math.round(jetSpeed*3.6);document.getElementById('alt').textContent=Math.round(jet.position.y);
+}else{
+ let mx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+touchMove.x,my=(keys.KeyS?1:0)-(keys.KeyW?1:0)+touchMove.y;const len=Math.hypot(mx,my);if(len>1){mx/=len;my/=len}if(len>.08){yaw+=(keys.KeyA&&keys.KeyD?0:0);const dir=new THREE.Vector3(mx,0,my).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);walkSpeed+=(run?22:11-walkSpeed)*dt*5;player.position.addScaledVector(dir,walkSpeed*dt);player.rotation.y=Math.atan2(dir.x,dir.z)}else walkSpeed*=.9;
+ player.position.y=0;document.getElementById('speed').textContent=Math.round(walkSpeed*3.6);document.getElementById('alt').textContent='3';
+ const dist=player.position.distanceTo(jet.position);const can=dist<48;document.getElementById('prompt').classList.toggle('show',can);
+}
+ // camera
+if(piloting){if(third){const back=new THREE.Vector3(0,18,82).applyQuaternion(jet.quaternion);camera.position.lerp(jet.position.clone().add(back),.08);camera.lookAt(jet.position.clone().add(new THREE.Vector3(0,5,-100).applyQuaternion(jet.quaternion)))}else{const eye=new THREE.Vector3(0,19,-12).applyQuaternion(jet.quaternion);camera.position.lerp(jet.position.clone().add(eye),.15);camera.lookAt(jet.position.clone().add(new THREE.Vector3(0,10,-300).applyQuaternion(jet.quaternion)))}}else{const target=player.position.clone();if(third){const camPos=target.clone().add(new THREE.Vector3(Math.sin(yaw)*55,32,Math.cos(yaw)*55));camera.position.lerp(camPos,.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,22,0)))}else{camera.position.lerp(target.clone().add(new THREE.Vector3(0,33,0)),.12);camera.lookAt(target.clone().add(new THREE.Vector3(0,20,100).applyAxisAngle(new THREE.Vector3(0,1,0),yaw)))}}
+renderer.render(scene,camera)}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});setTimeout(()=>document.getElementById('loading').classList.add('done'),700);animate();
+</script>
+</body>
+</html>
